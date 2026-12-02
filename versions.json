@@ -1,0 +1,5 @@
+[
+  {"v": "v1", "games": 1460, "samples": 2920, "label": "v1 · 1460 局", "url": "v1/"},
+  {"v": "v2", "games": 3048, "samples": 6096, "label": "v2 · 3048 局", "url": "v2/"},
+  {"v": "latest", "games": 3048, "samples": 6096, "label": "v2 · 3048 局", "url": "./"}
+]

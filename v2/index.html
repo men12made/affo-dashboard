@@ -1,0 +1,6745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<base href="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>《奥丁的盛宴》AI 顾问 · 数据仪表盘</title>
+<style>
+  :root{
+    --bg:#0d1b2e; --bg2:#0a1524; --panel:#12233d; --panel2:#16294a;
+    --line:#1e3a5f; --line-soft:#18304f;
+    --txt:#dbe6f4; --muted:#7f93ad; --faint:#5b7089;
+    --gold:#e8b33f; --gold-deep:#d4a017; --blue:#8fc1f0; --blue-deep:#6ea8e0;
+    --green:#3fa97a; --red:#e06c6c; --white:#f4f8ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg2)}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    color:var(--txt); min-height:100vh; padding:28px 24px 60px;
+    background:
+      radial-gradient(1200px 500px at 70% -10%, #16294a55 0%, transparent 60%),
+      linear-gradient(180deg,#0d1b2e 0%, #0a1524 100%);
+  }
+  .wrap{max-width:1560px;margin:0 auto}
+
+  /* ---------- 头部 ---------- */
+  header{display:flex;align-items:flex-end;justify-content:space-between;
+    flex-wrap:wrap;gap:14px;margin-bottom:18px}
+  h1{font-size:26px;font-weight:700;letter-spacing:1px}
+  h1 .accent{color:var(--gold)}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+  .tabs{display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:6px}
+  .tab{border:none;background:transparent;color:var(--muted);font-size:15px;
+    font-family:inherit;padding:9px 26px;border-radius:8px;cursor:pointer;
+    letter-spacing:2px;transition:all .18s}
+  .tab:hover{color:var(--txt)}
+  .tab.active{background:var(--panel2);color:var(--gold);font-weight:700;
+    box-shadow:inset 0 0 0 1px #2a4a76}
+
+  /* ---------- 卡片 ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:20px 24px 26px;
+    box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  .corpus{font-size:12.5px;color:var(--muted);letter-spacing:.4px;
+    margin-bottom:6px;display:flex;flex-wrap:wrap;gap:6px 18px}
+  .corpus b{color:#a9bcd6;font-weight:600}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12px;
+    color:var(--muted);margin-bottom:14px}
+  .legend .sw{display:inline-block;vertical-align:-2px;margin-right:6px}
+  .legend .bar-sw{width:18px;height:9px;border-radius:2px}
+  .legend .ci-sw{width:18px;height:2px;background:var(--white);position:relative}
+  .legend .dash-sw{width:18px;height:0;border-top:2px dashed #c8d6ea}
+
+  /* ---------- 表格行 ---------- */
+  .rows{border-top:1px solid var(--line-soft)}
+  .row,.scale-row{display:grid;
+    grid-template-columns:46px 54px minmax(200px,260px) 1fr 200px;
+    align-items:center;gap:14px}
+  .scale-row{padding:10px 0 4px;color:var(--faint);font-size:11.5px}
+  .scale-track{position:relative;height:14px}
+  .scale-tick{position:absolute;top:0;transform:translateX(-50%);
+    white-space:nowrap}
+  .scale-tick.mid{color:#c8d6ea;font-weight:700}
+  .row{padding:9px 0;border-bottom:1px solid var(--line-soft)}
+  .row:hover{background:#ffffff08}
+  .row.dim{opacity:.62}
+
+  .rank{text-align:center;font-size:15px;font-weight:700;color:var(--faint);
+    font-variant-numeric:tabular-nums}
+  .row:nth-child(-n+4) .rank{color:var(--gold)}
+
+  .icon{position:relative;width:44px;height:44px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;color:#0d1b2e;
+    box-shadow:0 2px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.14)}
+  .pair-swap{position:relative;width:44px;height:44px;border-radius:50%;
+    overflow:hidden;flex:none;
+    box-shadow:0 2px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.14)}
+  .pair-swap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .pair-swap img.sa{animation:paSwapA 4.5s ease-in-out infinite}
+  .pair-swap img.sb{animation:paSwapB 4.5s ease-in-out infinite}
+  @keyframes paSwapA{0%,42%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}
+  @keyframes paSwapB{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
+  .pair-swap.big{width:100%;height:120px;border-radius:0}
+  .icon .corner{position:absolute;right:-4px;bottom:-4px;min-width:19px;
+    height:19px;border-radius:9px;font-size:11px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;padding:0 4px;
+    color:#0d1b2e;border:2px solid var(--panel)}
+  .g-S{background:var(--gold)} .g-A{background:var(--green);color:#fff}
+  .g-B{background:var(--blue-deep);color:#fff} .g-C{background:#8a97a8;color:#fff}
+  .g-na{background:#5b7089;color:#cdd8e6}
+
+  .name-col{min-width:0}
+  .name{font-size:15.5px;font-weight:600;display:flex;align-items:center;
+    gap:8px;flex-wrap:wrap}
+  .sub{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .badge{font-size:10.5px;font-weight:700;border-radius:9px;padding:2px 8px;
+    letter-spacing:1px;line-height:1.5}
+  .badge.sig{background:var(--gold);color:#14100a}
+  .badge.low{background:#3a4a61;color:#9fb0c6;font-weight:500}
+  .badge.lift-pos{background:#2c4a2f;color:#8fd9a8}
+  .badge.lift-neg{background:#4a2c2c;color:#e8a0a0}
+
+  /* ---------- 胜率条 ---------- */
+  .track{position:relative;height:34px;background:#0b1727;
+    border:1px solid var(--line-soft);border-radius:8px;overflow:visible}
+  .gridline{position:absolute;top:0;bottom:0;width:1px;background:#1a2f4d}
+  .midline{position:absolute;top:-4px;bottom:-4px;width:0;
+    border-left:2px dashed #c8d6ea;opacity:.85;z-index:3}
+  .bar{position:absolute;top:50%;height:14px;transform:translateY(-50%);
+    border-radius:3px;z-index:1}
+  .bar.pos{background:linear-gradient(90deg,#8a6a1e,var(--gold));
+    box-shadow:0 0 10px #e8b33f55}
+  .bar.neg{background:linear-gradient(90deg,var(--blue),#3f6ea0);
+    box-shadow:0 0 10px #8fc1f044}
+  .row.dim .bar{filter:saturate(.4) brightness(.75)}
+  .ci{position:absolute;top:50%;height:2px;background:var(--white);
+    transform:translateY(-50%);z-index:4;opacity:.95}
+  .ci::before,.ci::after{content:"";position:absolute;top:-4px;width:2px;
+    height:10px;background:var(--white)}
+  .ci::before{left:0} .ci::after{right:0}
+  .dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;
+    background:var(--white);transform:translate(-50%,-50%);z-index:5;
+    box-shadow:0 0 5px rgba(0,0,0,.6)}
+
+  /* ---------- 英雄榜横幅 ---------- */
+  .hero{display:flex;align-items:stretch;gap:26px;margin:14px 0 16px;
+    padding:20px 26px;border-radius:14px;
+    background:linear-gradient(115deg,#12233d 0%,#0d1b2e 55%,#14294a 100%);
+    border:1px solid rgba(201,143,61,.25)}
+  .hero-left{display:flex;flex-direction:column;justify-content:center;
+    min-width:340px;gap:14px}
+  .hero-title{font-size:34px;font-weight:800;color:var(--gold);
+    letter-spacing:4px;text-shadow:0 2px 12px rgba(201,143,61,.35)}
+  .hero-meta{display:flex;gap:10px;flex-wrap:wrap}
+  .hero-meta span{background:rgba(255,255,255,.06);border-radius:16px;
+    padding:4px 14px;font-size:13px;color:#a9bcd6}
+  .hero-meta b{color:#e8eefc}
+  .hero-btn{background:var(--gold);color:#0d1b2e;border:none;border-radius:8px;
+    padding:8px 22px;font-size:14px;font-weight:700;cursor:pointer;
+    letter-spacing:2px}
+  .hero-btn:hover{filter:brightness(1.15)}
+  .hero-ver{background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);color:#e8eefc;border-radius:8px;
+    padding:8px 12px;font-size:13px;font-weight:700;letter-spacing:1px;
+    cursor:pointer;font-family:inherit}
+  .hero-ver:hover{filter:brightness(1.15)}
+  .hero-ver option{background:#0d1b2e;color:#e8eefc}
+  .hero-podium{display:flex;gap:16px;flex:1;justify-content:flex-end}
+  .podium-card{position:relative;width:170px;border-radius:12px;overflow:hidden;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    display:flex;flex-direction:column;align-items:center;padding:0 0 12px}
+  .podium-card.first{width:190px;border-color:var(--gold);
+    box-shadow:0 0 18px rgba(201,143,61,.35)}
+  .podium-img{width:100%;height:120px;object-fit:cover;object-position:center 30%}
+  .podium-img.contain{object-fit:contain;object-position:center;background:#0b1727}
+  .podium-icon{width:100%;height:120px;display:flex;align-items:center;
+    justify-content:center;font-size:44px;font-weight:800;
+    background:rgba(255,255,255,.05)}
+  .podium-rank{position:absolute;top:8px;left:8px;width:30px;height:30px;
+    border-radius:50%;background:#e8eefc;color:#0d1b2e;font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-size:16px}
+  .podium-card.first .podium-rank{background:var(--gold)}
+  .podium-name{font-size:16px;font-weight:700;margin-top:10px;color:#e8eefc}
+  .podium-wr{font-size:30px;font-weight:800;color:var(--gold);
+    font-variant-numeric:tabular-nums;line-height:1.2}
+  .podium-wr .pc{font-size:16px}
+  .podium-frac{font-size:12px;color:#8ea3bd}
+
+  /* ---------- 右列数值 ---------- */
+  .val{text-align:right}
+  .pct{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;
+    letter-spacing:.5px}
+  .pct.pos{color:var(--gold)} .pct.neg{color:var(--blue)}
+  .pct .frac{font-size:13px;font-weight:500;color:#8ea3bd;margin-left:8px;
+    letter-spacing:0}
+  .val .n{font-size:12.5px;color:#a9bcd6;font-weight:600;margin-top:2px;
+    font-variant-numeric:tabular-nums}
+
+  /* ---------- tooltip ---------- */
+  #tip{position:fixed;z-index:99;max-width:440px;background:#0a1424f2;
+    border:1px solid #2a4a76;border-radius:10px;padding:12px 14px;
+    font-size:12.5px;line-height:1.7;color:var(--txt);pointer-events:none;
+    display:none;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  #tip .t-head{font-weight:700;font-size:13.5px;color:var(--gold);
+    margin-bottom:4px}
+  #tip .t-meta{color:var(--muted);font-size:11.5px;margin-bottom:6px}
+  #tip .t-gist{color:#c4d4ea}
+  #tip .t-img{display:flex;gap:8px;justify-content:center;align-items:flex-start;
+    margin:2px 0 8px}
+  #tip .t-img .img-frame{background-color:#0b1727;border:1px solid var(--line-soft);
+    border-radius:6px;overflow:hidden;flex:none;background-repeat:no-repeat}
+  #tip .t-img img{display:block}
+
+  footer{margin-top:16px;color:var(--faint);font-size:11.5px;text-align:center;
+    letter-spacing:.5px}
+  .view{display:none}.view.active{display:block}
+
+  /* ---------- 视图口径说明 / 分组标题 ---------- */
+  .viewnote{font-size:12px;color:var(--faint);letter-spacing:.3px;
+    margin:-2px 0 10px}
+  .viewnote b{color:#a9bcd6;font-weight:600}
+  .cardfilter{display:flex;align-items:center;gap:10px;font-size:13px;
+    color:var(--dim);margin-bottom:10px;padding:7px 12px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+    border-radius:8px}
+  .cardfilter input[type=range]{flex:0 0 220px;accent-color:var(--gold)}
+  .cardfilter b{color:var(--gold);min-width:26px;text-align:right}
+  .cardfilter .cf-quick{display:flex;gap:6px}
+  .cardfilter .cf-quick button{background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);color:var(--dim);
+    border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
+  .cardfilter .cf-quick button:hover{color:var(--gold);border-color:var(--gold)}
+  .cardfilter .cf-count{margin-left:auto;color:var(--faint)}
+  .pie-wrap{display:flex;align-items:flex-start;gap:44px;flex-wrap:wrap;
+    margin:8px 0 4px}
+  .pie-box{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .pie-cap{font-size:15px;font-weight:800;letter-spacing:1.5px}
+  .pie-table table{border-collapse:collapse;font-size:13.5px;color:var(--dim)}
+  .pie-table th{text-align:left;padding:4px 14px 8px 6px;font-size:12.5px;
+    font-weight:600;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .pie-table td{padding:5px 14px 5px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .pie-table .pt-n{color:var(--faint);font-size:11.5px}
+  .val .nbar{margin-top:5px;width:110px;height:6px;
+    background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+  .val .nbar>div{height:100%;background:#4fd1a5;border-radius:3px}
+  .group-title{font-size:14.5px;font-weight:700;color:var(--gold);
+    letter-spacing:1px;margin:18px 0 8px;padding-left:10px;
+    border-left:3px solid var(--gold-deep)}
+  .group-title:first-child{margin-top:4px}
+  .group-title .g-sub{font-size:11.5px;color:var(--faint);font-weight:400;
+    margin-left:10px;letter-spacing:.3px}
+  .group-foot{font-size:12px;color:var(--faint);letter-spacing:.3px;
+    margin:8px 0 4px;padding-left:10px}
+  .group-foot b{color:#a9bcd6;font-weight:600}
+
+  /* 多字图标（组合/分桶） */
+  .icon.small{font-size:12px;letter-spacing:0}
+
+  /* ---------- 骰子视图：胜者 vs 败者双条 ---------- */
+  .dbar{position:absolute;left:0;height:9px;border-radius:3px;z-index:1}
+  .dbar.win{top:5px;background:linear-gradient(90deg,#8a6a1e,var(--gold));
+    box-shadow:0 0 8px #e8b33f55}
+  .dbar.lose{bottom:5px;background:linear-gradient(90deg,#3f6ea0,var(--blue));
+    box-shadow:0 0 8px #8fc1f044}
+  .dlab{position:absolute;font-size:10.5px;font-weight:700;
+    font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+  .dlab.win{top:2px;color:var(--gold)}
+  .dlab.lose{bottom:2px;color:var(--blue)}
+  .val .cmp{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
+    line-height:1.45}
+  .val .cmp .w{color:var(--gold)} .val .cmp .l{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>《奥丁的盛宴》<span class="accent">AI 顾问</span> · 数据仪表盘</h1>
+      <div class="subtitle">A Feast for Odin — 二人局胜率归因（BGA 对局语料统计）</div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="islands">岛 屿</button>
+      <button class="tab" data-view="pairs">岛屿组合</button>
+      <button class="tab" data-view="sheds">手工工棚</button>
+      <button class="tab" data-view="cards">职业卡</button>
+      <button class="tab" data-view="dice">骰子行动</button>
+      <button class="tab" data-view="emigration">移 民</button>
+      <button class="tab" data-view="crown">皇 冠</button>
+      <button class="tab" data-view="duel">强势岛屿的争夺</button>
+    </nav>
+  </header>
+
+  <section class="hero" id="hero">
+    <div class="hero-left">
+      <div class="hero-title" id="hero-title">胜率榜</div>
+      <div class="hero-meta" id="hero-meta"></div>
+      <div class="hero-actions">
+        <button class="hero-btn" id="btn-export">导出长图</button>
+        <select class="hero-ver" id="ver-select" title="切换版本"></select>
+      </div>
+    </div>
+    <div class="hero-podium" id="hero-podium"></div>
+  </section>
+
+  <section class="panel">
+    <div class="cardfilter" id="cardfilter" style="display:none">
+      <label>出场次数 ≥ </label>
+      <input type="range" id="cardmin" min="0" max="150" value="10" step="1">
+      <b id="cardminval">10</b>
+      <span class="cf-quick">
+        <button data-v="0">全部</button><button data-v="10">≥10</button>
+        <button data-v="30">≥30</button><button data-v="50">≥50</button>
+        <button data-v="100">≥100</button>
+      </span>
+      <span class="cf-count">显示 <b id="cardcnt"></b> 个</span>
+    </div>
+    <div class="scale-row">
+      <div></div><div></div><div></div>
+      <div class="scale-track" id="scale"></div>
+      <div style="text-align:right" id="scale-label"></div>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+
+  <footer>Odin Advisor · 3048 局 mini2 长局语料 · <a href="https://github.com/men12made/affo-dashboard#readme" style="color:var(--gold)">口径与说明文档</a></footer>
+</div>
+
+<div id="tip"></div>
+
+<script>
+const DATA = {
+ "meta": {
+  "games": 3048,
+  "samples": 6096,
+  "ties": 50,
+  "overall": 50.0,
+  "players": 335,
+  "date_range": "2025.10.21 – 2026.11.18",
+  "dice_win": 2998,
+  "dice_lose": 2998,
+  "dice_tie": 100
+ },
+ "islands": [
+  {
+   "n": 2975,
+   "w": 1791.5,
+   "wr": 60.2,
+   "lo": 58.4,
+   "hi": 62.0,
+   "lift": 10.2,
+   "id": "tierra_del_fuego",
+   "zh": "火地岛",
+   "grade": "S",
+   "avg": 212.8
+  },
+  {
+   "n": 1043,
+   "w": 620.0,
+   "wr": 59.4,
+   "lo": 56.4,
+   "hi": 62.4,
+   "lift": 9.4,
+   "id": "labrador",
+   "zh": "拉布拉多半岛",
+   "grade": "S",
+   "avg": 212.9
+  },
+  {
+   "n": 2985,
+   "w": 1722.0,
+   "wr": 57.7,
+   "lo": 55.9,
+   "hi": 59.4,
+   "lift": 7.7,
+   "id": "isle_of_mull",
+   "zh": "马尔岛",
+   "grade": "S",
+   "avg": 211.5
+  },
+  {
+   "n": 1790,
+   "w": 979.0,
+   "wr": 54.7,
+   "lo": 52.4,
+   "hi": 57.0,
+   "lift": 4.7,
+   "id": "islay",
+   "zh": "艾雷岛",
+   "grade": "A",
+   "avg": 211.4
+  },
+  {
+   "n": 831,
+   "w": 444.0,
+   "wr": 53.4,
+   "lo": 50.0,
+   "hi": 56.8,
+   "lift": 3.4,
+   "id": "newfoundland",
+   "zh": "纽芬兰岛",
+   "grade": "A",
+   "avg": 213.5
+  },
+  {
+   "n": 2358,
+   "w": 1217.0,
+   "wr": 51.6,
+   "lo": 49.6,
+   "hi": 53.6,
+   "lift": 1.6,
+   "id": "lofoten",
+   "zh": "罗弗敦群岛",
+   "grade": "B",
+   "avg": 210.9
+  },
+  {
+   "n": 28,
+   "w": 14.0,
+   "wr": 50.0,
+   "lo": 32.6,
+   "hi": 67.4,
+   "lift": 0.0,
+   "id": "caithness",
+   "zh": "凯思内斯",
+   "grade": "B",
+   "avg": 198.5
+  },
+  {
+   "n": 2946,
+   "w": 1445.0,
+   "wr": 49.0,
+   "lo": 47.2,
+   "hi": 50.9,
+   "lift": -1.0,
+   "id": "bear_island",
+   "zh": "熊岛",
+   "grade": "B",
+   "avg": 209.6
+  },
+  {
+   "n": 2246,
+   "w": 1077.0,
+   "wr": 48.0,
+   "lo": 45.9,
+   "hi": 50.0,
+   "lift": -2.0,
+   "id": "isle_of_man",
+   "zh": "马恩岛",
+   "grade": "B",
+   "avg": 210.0
+  },
+  {
+   "n": 1521,
+   "w": 719.5,
+   "wr": 47.3,
+   "lo": 44.8,
+   "hi": 49.8,
+   "lift": -2.7,
+   "id": "iceland",
+   "zh": "冰岛",
+   "grade": "C",
+   "avg": 209.5
+  },
+  {
+   "n": 960,
+   "w": 441.0,
+   "wr": 45.9,
+   "lo": 42.8,
+   "hi": 49.1,
+   "lift": -4.1,
+   "id": "cork",
+   "zh": "科克",
+   "grade": "C",
+   "avg": 206.0
+  },
+  {
+   "n": 711,
+   "w": 325.5,
+   "wr": 45.8,
+   "lo": 42.2,
+   "hi": 49.5,
+   "lift": -4.2,
+   "id": "greenland",
+   "zh": "格陵兰岛",
+   "grade": "C",
+   "avg": 204.9
+  },
+  {
+   "n": 482,
+   "w": 212.0,
+   "wr": 44.0,
+   "lo": 39.6,
+   "hi": 48.4,
+   "lift": -6.0,
+   "id": "limerick",
+   "zh": "利默里克",
+   "grade": "C",
+   "avg": 203.0
+  },
+  {
+   "n": 91,
+   "w": 40.0,
+   "wr": 44.0,
+   "lo": 34.2,
+   "hi": 54.2,
+   "lift": -6.0,
+   "id": "orkney",
+   "zh": "奥克尼群岛",
+   "grade": "B",
+   "avg": 191.5
+  },
+  {
+   "n": 1361,
+   "w": 583.5,
+   "wr": 42.9,
+   "lo": 40.3,
+   "hi": 45.5,
+   "lift": -7.1,
+   "id": "isle_of_skye",
+   "zh": "斯凯岛",
+   "grade": "C",
+   "avg": 209.1
+  },
+  {
+   "n": 115,
+   "w": 48.0,
+   "wr": 41.7,
+   "lo": 33.1,
+   "hi": 50.9,
+   "lift": -8.3,
+   "id": "faroe_islands",
+   "zh": "法罗群岛",
+   "grade": "B",
+   "avg": 213.9
+  },
+  {
+   "n": 481,
+   "w": 198.0,
+   "wr": 41.2,
+   "lo": 36.9,
+   "hi": 45.6,
+   "lift": -8.8,
+   "id": "baffin_island",
+   "zh": "巴芬岛",
+   "grade": "C",
+   "avg": 201.4
+  },
+  {
+   "n": 325,
+   "w": 118.5,
+   "wr": 36.5,
+   "lo": 31.4,
+   "hi": 41.8,
+   "lift": -13.5,
+   "id": "waterford",
+   "zh": "沃特福德",
+   "grade": "C",
+   "avg": 198.7
+  },
+  {
+   "n": 233,
+   "w": 74.5,
+   "wr": 32.0,
+   "lo": 26.3,
+   "hi": 38.2,
+   "lift": -18.0,
+   "id": "wexford",
+   "zh": "韦克斯福德",
+   "grade": "C",
+   "avg": 197.1
+  },
+  {
+   "n": 44,
+   "w": 12.0,
+   "wr": 27.3,
+   "lo": 16.3,
+   "hi": 41.8,
+   "lift": -22.7,
+   "id": "shetland",
+   "zh": "设得兰群岛",
+   "grade": "C",
+   "avg": 184.0
+  },
+  {
+   "n": 13,
+   "w": 1.0,
+   "wr": 7.7,
+   "lo": 1.4,
+   "hi": 33.3,
+   "lift": -42.3,
+   "id": "outer_hebrides",
+   "zh": "外赫布里底群岛",
+   "grade": "C",
+   "avg": 172.8
+  }
+ ],
+ "sheds": [
+  {
+   "n": 280,
+   "w": 159.5,
+   "wr": 57.0,
+   "lo": 51.1,
+   "hi": 62.6,
+   "lift": 7.0,
+   "id": "cowshed",
+   "zh": "牛舍",
+   "avg": 211.6,
+   "pick": 38.6,
+   "back_zh": "军械库/武器仓库"
+  },
+  {
+   "n": 714,
+   "w": 397.0,
+   "wr": 55.6,
+   "lo": 51.9,
+   "hi": 59.2,
+   "lift": 5.6,
+   "id": "masons_shed",
+   "zh": "石匠工棚",
+   "avg": 213.0,
+   "pick": 92.0,
+   "back_zh": "养蜂小屋"
+  },
+  {
+   "n": 741,
+   "w": 404.0,
+   "wr": 54.5,
+   "lo": 50.9,
+   "hi": 58.1,
+   "lift": 4.5,
+   "id": "hermits_hut",
+   "zh": "隐士小屋",
+   "avg": 212.8,
+   "pick": 100.0,
+   "back_zh": "冰窖"
+  },
+  {
+   "n": 664,
+   "w": 358.0,
+   "wr": 53.9,
+   "lo": 50.1,
+   "hi": 57.7,
+   "lift": 3.9,
+   "id": "hunting_lodge",
+   "zh": "猎人小屋",
+   "avg": 213.7,
+   "pick": 96.1,
+   "back_zh": "猪圈"
+  },
+  {
+   "n": 782,
+   "w": 415.0,
+   "wr": 53.1,
+   "lo": 49.6,
+   "hi": 56.5,
+   "lift": 3.1,
+   "id": "lumberjacks_hut",
+   "zh": "伐木工小屋",
+   "avg": 212.3,
+   "pick": 95.6,
+   "back_zh": "马厩"
+  },
+  {
+   "n": 785,
+   "w": 410.0,
+   "wr": 52.2,
+   "lo": 48.7,
+   "hi": 55.7,
+   "lift": 2.2,
+   "id": "spinnery",
+   "zh": "纺纱坊",
+   "avg": 212.0,
+   "pick": 100.0,
+   "back_zh": "捕鲸小屋"
+  },
+  {
+   "n": 445,
+   "w": 229.5,
+   "wr": 51.6,
+   "lo": 46.9,
+   "hi": 56.2,
+   "lift": 1.6,
+   "id": "armory",
+   "zh": "军械库/武器仓库",
+   "avg": 211.9,
+   "pick": 61.4,
+   "back_zh": "牛舍"
+  },
+  {
+   "n": 62,
+   "w": 29.5,
+   "wr": 47.6,
+   "lo": 35.7,
+   "hi": 59.8,
+   "lift": -2.4,
+   "id": "beekeeper",
+   "zh": "养蜂小屋",
+   "avg": 200.3,
+   "pick": 8.0,
+   "back_zh": "石匠工棚"
+  },
+  {
+   "n": 36,
+   "w": 11.5,
+   "wr": 31.9,
+   "lo": 19.1,
+   "hi": 48.3,
+   "lift": -18.1,
+   "id": "barn",
+   "zh": "马厩",
+   "avg": 203.4,
+   "pick": 4.4,
+   "back_zh": "伐木工小屋"
+  },
+  {
+   "n": 27,
+   "w": 6.0,
+   "wr": 22.2,
+   "lo": 10.6,
+   "hi": 40.8,
+   "lift": -27.8,
+   "id": "pig_sty",
+   "zh": "猪圈",
+   "avg": 194.3,
+   "pick": 3.9,
+   "back_zh": "猎人小屋"
+  },
+  {
+   "n": 0,
+   "w": 0.0,
+   "wr": 0.0,
+   "lo": 0.0,
+   "hi": 100.0,
+   "lift": -50.0,
+   "id": "icehouse",
+   "zh": "冰窖",
+   "avg": 0.0,
+   "pick": 0.0,
+   "back_zh": "隐士小屋"
+  },
+  {
+   "n": 0,
+   "w": 0.0,
+   "wr": 0.0,
+   "lo": 0.0,
+   "hi": 100.0,
+   "lift": -50.0,
+   "id": "whaling_hut",
+   "zh": "捕鲸小屋",
+   "avg": 0.0,
+   "pick": 0.0,
+   "back_zh": "纺纱坊"
+  }
+ ],
+ "cards": [
+  {
+   "n": 1,
+   "w": 1.0,
+   "wr": 100.0,
+   "lo": 20.7,
+   "hi": 100.0,
+   "lift": 50.0,
+   "avg": 186.0,
+   "no": "133B",
+   "zh": "长矛手",
+   "unmapped": false,
+   "gist": "每次突袭成功，额外得1银币或1豌豆。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 2,
+   "w": 2.0,
+   "wr": 100.0,
+   "lo": 34.2,
+   "hi": 100.0,
+   "lift": 50.0,
+   "avg": 225.5,
+   "no": "33A",
+   "zh": "剪羊毛工",
+   "unmapped": false,
+   "gist": "打出时有≥3/4/6只羊，得1/2/3羊毛。",
+   "pts": 2,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 1,
+   "w": 1.0,
+   "wr": 100.0,
+   "lo": 20.7,
+   "hi": 100.0,
+   "lift": 50.0,
+   "avg": 227.0,
+   "no": "99A",
+   "zh": "工匠师傅",
+   "unmapped": false,
+   "gist": "每当你要拿1张职业卡入手时，可改为从手牌打出1张职业卡。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 1,
+   "w": 1.0,
+   "wr": 100.0,
+   "lo": 20.7,
+   "hi": 100.0,
+   "lift": 50.0,
+   "avg": 125.0,
+   "no": "",
+   "zh": "掠滩者*",
+   "unmapped": true,
+   "gist": "（BGA 译名未映射到卡号，按原名聚合，无卡面元数据）",
+   "pts": null,
+   "type": ""
+  },
+  {
+   "n": 6,
+   "w": 5.0,
+   "wr": 83.3,
+   "lo": 43.6,
+   "hi": 97.0,
+   "lift": 33.3,
+   "avg": 218.2,
+   "no": "10A",
+   "zh": "挤奶工",
+   "unmapped": false,
+   "gist": "打出时有羊或牛得1牛奶+1银币；羊和牛都有则得2牛奶+2银币。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 14,
+   "w": 11.0,
+   "wr": 78.6,
+   "lo": 52.4,
+   "hi": 92.4,
+   "lift": 28.6,
+   "avg": 227.4,
+   "no": "115b",
+   "zh": "公主",
+   "unmapped": false,
+   "gist": "每次使用建造房屋行动格，额外得1银器。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 4,
+   "w": 3.0,
+   "wr": 75.0,
+   "lo": 30.1,
+   "hi": 95.4,
+   "lift": 25.0,
+   "avg": 196.0,
+   "no": "126A",
+   "zh": "陷阱捕兽者",
+   "unmapped": false,
+   "gist": "每次铺设陷阱成功，额外得1银币。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 42,
+   "w": 28.0,
+   "wr": 66.7,
+   "lo": 51.6,
+   "hi": 79.0,
+   "lift": 16.7,
+   "avg": 205.5,
+   "no": "59A",
+   "zh": "亚麻编织工",
+   "unmapped": false,
+   "gist": "随时可用2亚麻+1银币换2亚麻布。",
+   "pts": 0,
+   "deck": "A",
+   "type": "任意时刻"
+  },
+  {
+   "n": 6,
+   "w": 4.0,
+   "wr": 66.7,
+   "lo": 30.0,
+   "hi": 90.3,
+   "lift": 16.7,
+   "avg": 216.3,
+   "no": "107B",
+   "zh": "冒险者",
+   "unmapped": false,
+   "gist": "使用「探索设得兰/法罗」格时，可改拿任一翻开的探索版图，且任何船都行。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 6,
+   "w": 4.0,
+   "wr": 66.7,
+   "lo": 30.0,
+   "hi": 90.3,
+   "lift": 16.7,
+   "avg": 216.0,
+   "no": "189B",
+   "zh": "水手",
+   "unmapped": false,
+   "gist": "终局计分时有2/3/4块探索版图，得4/9/16银币。",
+   "pts": 1,
+   "deck": "B",
+   "type": "条件触发"
+  },
+  {
+   "n": 3,
+   "w": 2.0,
+   "wr": 66.7,
+   "lo": 20.8,
+   "hi": 93.9,
+   "lift": 16.7,
+   "avg": 182.7,
+   "no": "41a",
+   "zh": "愚者",
+   "unmapped": false,
+   "gist": "每轮奖励阶段后，可用1银币或1蜂蜜酒换1油。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 80,
+   "w": 49.0,
+   "wr": 61.3,
+   "lo": 50.3,
+   "hi": 71.2,
+   "lift": 11.3,
+   "avg": 216.0,
+   "no": "9A",
+   "zh": "铁矿船夫",
+   "unmapped": false,
+   "gist": "收入阶段前，每艘长船给你1铁矿，但须立即放到部落或探索版图上。",
+   "pts": 0,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 53,
+   "w": 32.5,
+   "wr": 61.3,
+   "lo": 47.9,
+   "hi": 73.2,
+   "lift": 11.3,
+   "avg": 213.1,
+   "no": "47a",
+   "zh": "制革工",
+   "unmapped": false,
+   "gist": "随时可把腌肉按1:1换成兽皮。",
+   "pts": 2,
+   "deck": "A",
+   "type": "任意时刻"
+  },
+  {
+   "n": 100,
+   "w": 61.0,
+   "wr": 61.0,
+   "lo": 51.2,
+   "hi": 70.0,
+   "lift": 11.0,
+   "avg": 211.6,
+   "no": "111C",
+   "zh": "工匠大师",
+   "unmapped": false,
+   "gist": "用手工制造格交换建造资源时，每交换一种资源得1银币。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 10,
+   "w": 6.0,
+   "wr": 60.0,
+   "lo": 31.3,
+   "hi": 83.2,
+   "lift": 10.0,
+   "avg": 203.7,
+   "no": "166B",
+   "zh": "武装守卫",
+   "unmapped": false,
+   "gist": "每次在第2列放2个维京人前翻1张武器卡；每轮第一次不给。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 228,
+   "w": 136.5,
+   "wr": 59.9,
+   "lo": 53.4,
+   "hi": 66.0,
+   "lift": 9.9,
+   "avg": 212.1,
+   "no": "23A",
+   "zh": "房屋管理员",
+   "unmapped": false,
+   "gist": "打出时每座石屋/长屋得2银币（工棚不算）。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 67,
+   "w": 40.0,
+   "wr": 59.7,
+   "lo": 47.7,
+   "hi": 70.6,
+   "lift": 9.7,
+   "avg": 203.7,
+   "no": "63C",
+   "zh": "宰羊工",
+   "unmapped": false,
+   "gist": "打出时可弃1只羊换腌肉、兽皮、羊毛各1，和/或花3银币买角杯。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 222,
+   "w": 132.0,
+   "wr": 59.5,
+   "lo": 52.9,
+   "hi": 65.7,
+   "lift": 9.5,
+   "avg": 214.1,
+   "no": "64A",
+   "zh": "造船工",
+   "unmapped": false,
+   "gist": "打出时可付2银币，把1艘捕鲸船换成长船。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 187,
+   "w": 110.5,
+   "wr": 59.1,
+   "lo": 51.9,
+   "hi": 65.9,
+   "lift": 9.1,
+   "avg": 211.8,
+   "no": "68A",
+   "zh": "武器供应商",
+   "unmapped": false,
+   "gist": "打出时翻4张武器卡放到你面前。",
+   "pts": 2,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 244,
+   "w": 143.0,
+   "wr": 58.6,
+   "lo": 52.3,
+   "hi": 64.6,
+   "lift": 8.6,
+   "avg": 218.5,
+   "no": "6B",
+   "zh": "刻石匠",
+   "unmapped": false,
+   "gist": "每从山脉板块拿1个石块进供应区，额外得1银币。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 164,
+   "w": 96.0,
+   "wr": 58.5,
+   "lo": 50.9,
+   "hi": 65.8,
+   "lift": 8.5,
+   "avg": 216.4,
+   "no": "20A",
+   "zh": "建筑工",
+   "unmapped": false,
+   "gist": "打出时可立即只为你的房屋单独结算一次奖励阶段。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 50,
+   "w": 29.0,
+   "wr": 58.0,
+   "lo": 44.2,
+   "hi": 70.6,
+   "lift": 8.0,
+   "avg": 210.9,
+   "no": "187B",
+   "zh": "史学家",
+   "unmapped": false,
+   "gist": "随时可用3亚麻换1藏宝箱；每次维京人行动时可付2亚麻拿腰带。",
+   "pts": 2,
+   "deck": "B",
+   "type": "任意时刻"
+  },
+  {
+   "n": 157,
+   "w": 90.5,
+   "wr": 57.6,
+   "lo": 49.8,
+   "hi": 65.1,
+   "lift": 7.6,
+   "avg": 212.4,
+   "no": "132b",
+   "zh": "狂战士",
+   "unmapped": false,
+   "gist": "每次抢劫前可把该长船上1铁矿放回，本次抢劫每颗骰+3。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 228,
+   "w": 131.0,
+   "wr": 57.5,
+   "lo": 51.0,
+   "hi": 63.7,
+   "lift": 7.5,
+   "avg": 216.9,
+   "no": "77A",
+   "zh": "追随者",
+   "unmapped": false,
+   "gist": "打出时可使用第2列一个已被占用的行动格（不论被谁占）。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 35,
+   "w": 20.0,
+   "wr": 57.1,
+   "lo": 40.9,
+   "hi": 72.0,
+   "lift": 7.1,
+   "avg": 208.2,
+   "no": "16C",
+   "zh": "船长",
+   "unmapped": false,
+   "gist": "打出时捕鲸船与长船上铁矿合计≥4/5/6/7，得2/3/4/5银币。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 181,
+   "w": 103.0,
+   "wr": 56.9,
+   "lo": 49.6,
+   "hi": 63.9,
+   "lift": 6.9,
+   "avg": 214.4,
+   "no": "22A",
+   "zh": "矿工",
+   "unmapped": false,
+   "gist": "打出时每艘长船得1石块+1铁矿+1银币。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 68,
+   "w": 38.5,
+   "wr": 56.6,
+   "lo": 44.8,
+   "hi": 67.7,
+   "lift": 6.6,
+   "avg": 211.9,
+   "no": "92C",
+   "zh": "安慰者",
+   "unmapped": false,
+   "gist": "无收获的轮次，你有3/4/5个特殊板块则得1/2/3银币。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 154,
+   "w": 87.0,
+   "wr": 56.5,
+   "lo": 48.6,
+   "hi": 64.1,
+   "lift": 6.5,
+   "avg": 207.3,
+   "no": "151c",
+   "zh": "庭之发言人",
+   "unmapped": false,
+   "gist": "每次有恰好1或2个维京人从版图回到庭之广场，得1银币。",
+   "pts": 3,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 69,
+   "w": 39.0,
+   "wr": 56.5,
+   "lo": 44.8,
+   "hi": 67.6,
+   "lift": 6.5,
+   "avg": 212.5,
+   "no": "30B",
+   "zh": "丝绸商人",
+   "unmapped": false,
+   "gist": "打出时供应区有1/2/3丝绸，得1/3/6银币。",
+   "pts": 3,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 132,
+   "w": 74.0,
+   "wr": 56.1,
+   "lo": 47.5,
+   "hi": 64.2,
+   "lift": 6.1,
+   "avg": 210.3,
+   "no": "65A",
+   "zh": "屠龙者",
+   "unmapped": false,
+   "gist": "打出时可用2张陷阱+2张长矛换1藏宝箱。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 108,
+   "w": 60.0,
+   "wr": 55.6,
+   "lo": 46.2,
+   "hi": 64.6,
+   "lift": 5.6,
+   "avg": 210.2,
+   "no": "57b",
+   "zh": "豆农",
+   "unmapped": false,
+   "gist": "随时可用2豆子换1豌豆+1蜂蜜酒+1鱼干。",
+   "pts": 1,
+   "deck": "B",
+   "type": "任意时刻"
+  },
+  {
+   "n": 397,
+   "w": 220.0,
+   "wr": 55.4,
+   "lo": 50.5,
+   "hi": 60.2,
+   "lift": 5.4,
+   "avg": 211.9,
+   "no": "67C",
+   "zh": "私人厨师",
+   "unmapped": false,
+   "gist": "打出时可花4银币买2银器+1野味+1蜂蜜酒。",
+   "pts": 1,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 247,
+   "w": 136.0,
+   "wr": 55.1,
+   "lo": 48.8,
+   "hi": 61.1,
+   "lift": 5.1,
+   "avg": 212.6,
+   "no": "160a",
+   "zh": "清醒的人",
+   "unmapped": false,
+   "gist": "宴会阶段没放任何蜂蜜酒时，得1银币（可立即用于宴会）。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 196,
+   "w": 108.0,
+   "wr": 55.1,
+   "lo": 48.1,
+   "hi": 61.9,
+   "lift": 5.1,
+   "avg": 215.7,
+   "no": "82B",
+   "zh": "长船建造者",
+   "unmapped": false,
+   "gist": "打出时可买1艘长船；有1/2/3艘商船时只需6/3/1银币。",
+   "pts": 1,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 317,
+   "w": 174.5,
+   "wr": 55.0,
+   "lo": 49.5,
+   "hi": 60.4,
+   "lift": 5.0,
+   "avg": 211.6,
+   "no": "117A",
+   "zh": "船主",
+   "unmapped": false,
+   "gist": "每次付≥1木头建商船或长船后，可执行一次「升级1件物资」。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 240,
+   "w": 132.0,
+   "wr": 55.0,
+   "lo": 48.7,
+   "hi": 61.2,
+   "lift": 5.0,
+   "avg": 215.9,
+   "no": "84B",
+   "zh": "海湾守卫",
+   "unmapped": false,
+   "gist": "打出时可立即移民，费用照常但每艘商船/长船减1银币。",
+   "pts": 0,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 84,
+   "w": 46.0,
+   "wr": 54.8,
+   "lo": 44.1,
+   "hi": 65.0,
+   "lift": 4.8,
+   "avg": 212.9,
+   "no": "165A",
+   "zh": "村长",
+   "unmapped": false,
+   "gist": "宴会阶段开始时，供应区有≥1衣服则得2银币。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 169,
+   "w": 92.5,
+   "wr": 54.7,
+   "lo": 47.2,
+   "hi": 62.0,
+   "lift": 4.7,
+   "avg": 210.6,
+   "no": "118c",
+   "zh": "信差",
+   "unmapped": false,
+   "gist": "每次使用每周集市行动格，额外得1蜂蜜酒+1石块。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 201,
+   "w": 109.5,
+   "wr": 54.5,
+   "lo": 47.6,
+   "hi": 61.2,
+   "lift": 4.5,
+   "avg": 213.6,
+   "no": "24A",
+   "zh": "捕鲸装备工",
+   "unmapped": false,
+   "gist": "打出时每艘商船得1油，每艘捕鲸船得1木头。",
+   "pts": 2,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 354,
+   "w": 192.5,
+   "wr": 54.4,
+   "lo": 49.2,
+   "hi": 59.5,
+   "lift": 4.4,
+   "avg": 210.6,
+   "no": "108c",
+   "zh": "铁匠",
+   "unmapped": false,
+   "gist": "在铁矿换箱子格或锻造格用铁矿交换时，可付1银币收回1个维京人。",
+   "pts": 2,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 93,
+   "w": 50.5,
+   "wr": 54.3,
+   "lo": 44.2,
+   "hi": 64.1,
+   "lift": 4.3,
+   "avg": 211.3,
+   "no": "43A",
+   "zh": "水果采摘工",
+   "unmapped": false,
+   "gist": "打出时得1水果。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 124,
+   "w": 67.0,
+   "wr": 54.0,
+   "lo": 45.3,
+   "hi": 62.6,
+   "lift": 4.0,
+   "avg": 208.5,
+   "no": "145a",
+   "zh": "护林人",
+   "unmapped": false,
+   "gist": "每次狩猎前，可从山脉板块拿1资源。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 216,
+   "w": 116.5,
+   "wr": 53.9,
+   "lo": 47.3,
+   "hi": 60.5,
+   "lift": 3.9,
+   "avg": 211.9,
+   "no": "76A",
+   "zh": "返乡者",
+   "unmapped": false,
+   "gist": "打出时可从第4列每个行动格各撤回1个维京人到庭之广场再用。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 165,
+   "w": 89.0,
+   "wr": 53.9,
+   "lo": 46.3,
+   "hi": 61.4,
+   "lift": 3.9,
+   "avg": 211.7,
+   "no": "114C",
+   "zh": "丝绸裁缝",
+   "unmapped": false,
+   "gist": "每次使用手工制造行动格后，可花3银币买1丝绸。",
+   "pts": 3,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 90,
+   "w": 48.5,
+   "wr": 53.9,
+   "lo": 43.6,
+   "hi": 63.8,
+   "lift": 3.9,
+   "avg": 211.2,
+   "no": "121B",
+   "zh": "木匠",
+   "unmapped": false,
+   "gist": "每次使用建造船只或建造房屋行动格前，可从山脉板块拿1资源。",
+   "pts": 0,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 13,
+   "w": 7.0,
+   "wr": 53.8,
+   "lo": 29.1,
+   "hi": 76.8,
+   "lift": 3.8,
+   "avg": 213.8,
+   "no": "130C",
+   "zh": "陷阱专家",
+   "unmapped": false,
+   "gist": "用2人的铺设陷阱格成功后，可弃2张陷阱卡收回1个维京人再用。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 235,
+   "w": 126.0,
+   "wr": 53.6,
+   "lo": 47.2,
+   "hi": 59.9,
+   "lift": 3.6,
+   "avg": 210.5,
+   "no": "116c",
+   "zh": "老练的砖匠",
+   "unmapped": false,
+   "gist": "用建造房屋行动格建石屋/长屋时，少付1石块。",
+   "pts": 2,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 140,
+   "w": 75.0,
+   "wr": 53.6,
+   "lo": 45.3,
+   "hi": 61.6,
+   "lift": 3.6,
+   "avg": 213.1,
+   "no": "18C",
+   "zh": "战士",
+   "unmapped": false,
+   "gist": "打出时按载≥2铁矿的长船数1/2/3+，得丝绸/珠宝/白银宝藏。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 224,
+   "w": 120.0,
+   "wr": 53.6,
+   "lo": 47.0,
+   "hi": 60.0,
+   "lift": 3.6,
+   "avg": 209.8,
+   "no": "60C",
+   "zh": "监察员",
+   "unmapped": false,
+   "gist": "打出时可把行动格上1个维京人移回庭之广场再用；付当前轮数银币可移2个。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 115,
+   "w": 61.5,
+   "wr": 53.5,
+   "lo": 44.4,
+   "hi": 62.3,
+   "lift": 3.5,
+   "avg": 210.6,
+   "no": "61C",
+   "zh": "码头主",
+   "unmapped": false,
+   "gist": "打出时可卖掉1艘长船换8银币。",
+   "pts": 3,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 183,
+   "w": 97.0,
+   "wr": 53.0,
+   "lo": 45.8,
+   "hi": 60.1,
+   "lift": 3.0,
+   "avg": 208.2,
+   "no": "164A",
+   "zh": "武装斗士",
+   "unmapped": false,
+   "gist": "每次在第4列放4个维京人前，可执行一次「拿1建造资源」，限石块或铁矿。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 133,
+   "w": 70.5,
+   "wr": 53.0,
+   "lo": 44.6,
+   "hi": 61.3,
+   "lift": 3.0,
+   "avg": 208.4,
+   "no": "26c",
+   "zh": "肉类检验员",
+   "unmapped": false,
+   "gist": "打出时供应区和畜栏里每有一种红色物资，得1银币。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 171,
+   "w": 90.0,
+   "wr": 52.6,
+   "lo": 45.2,
+   "hi": 60.0,
+   "lift": 2.6,
+   "avg": 210.8,
+   "no": "86A",
+   "zh": "兽皮买主",
+   "unmapped": false,
+   "gist": "打出时可付2/4/6银币买1/2/3兽皮。",
+   "pts": 3,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 141,
+   "w": 74.0,
+   "wr": 52.5,
+   "lo": 44.3,
+   "hi": 60.5,
+   "lift": 2.5,
+   "avg": 210.2,
+   "no": "81C",
+   "zh": "军需官",
+   "unmapped": false,
+   "gist": "打出时可买1艘长船，每张长剑减1银币（弓箭、长矛各算半张）。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 183,
+   "w": 96.0,
+   "wr": 52.5,
+   "lo": 45.2,
+   "hi": 59.6,
+   "lift": 2.5,
+   "avg": 212.5,
+   "no": "40B",
+   "zh": "老练的工匠",
+   "unmapped": false,
+   "gist": "随时可像放银币一样，把木头放到石屋/长屋的空格上。",
+   "pts": 3,
+   "deck": "B",
+   "type": "任意时刻"
+  },
+  {
+   "n": 144,
+   "w": 75.5,
+   "wr": 52.4,
+   "lo": 44.3,
+   "hi": 60.4,
+   "lift": 2.4,
+   "avg": 210.8,
+   "no": "69c",
+   "zh": "装备供应商",
+   "unmapped": false,
+   "gist": "打出时补拿武器卡，直到四种武器各有2张。",
+   "pts": 1,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 211,
+   "w": 110.0,
+   "wr": 52.1,
+   "lo": 45.4,
+   "hi": 58.8,
+   "lift": 2.1,
+   "avg": 209.9,
+   "no": "75C",
+   "zh": "拾骨者",
+   "unmapped": false,
+   "gist": "打出时可花1银币买1块皮与骨。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 155,
+   "w": 80.5,
+   "wr": 51.9,
+   "lo": 44.1,
+   "hi": 59.7,
+   "lift": 1.9,
+   "avg": 205.5,
+   "no": "17A",
+   "zh": "东方货主",
+   "unmapped": false,
+   "gist": "打出时可把1块橙/红/绿物资连续升级成同尺寸的蓝色物资。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 114,
+   "w": 59.0,
+   "wr": 51.8,
+   "lo": 42.7,
+   "hi": 60.7,
+   "lift": 1.8,
+   "avg": 208.7,
+   "no": "93C",
+   "zh": "救助者",
+   "unmapped": false,
+   "gist": "无收获的轮次，有恰1/2/3艘捕鲸船则得豆子/谷物/卷心菜。",
+   "pts": 3,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 169,
+   "w": 87.5,
+   "wr": 51.8,
+   "lo": 44.3,
+   "hi": 59.2,
+   "lift": 1.8,
+   "avg": 208.7,
+   "no": "183C",
+   "zh": "粮食运送员",
+   "unmapped": false,
+   "gist": "打出时：1艘商船得豌豆+豆子+亚麻，2艘再加谷物，3艘加卷心菜，4艘加水果。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 31,
+   "w": 16.0,
+   "wr": 51.6,
+   "lo": 34.8,
+   "hi": 68.0,
+   "lift": 1.6,
+   "avg": 203.5,
+   "no": "38A",
+   "zh": "和事佬",
+   "unmapped": false,
+   "gist": "每轮抽武器卡阶段，可改拿1木头、1石块或1铁矿。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 74,
+   "w": 38.0,
+   "wr": 51.4,
+   "lo": 40.2,
+   "hi": 62.4,
+   "lift": 1.4,
+   "avg": 213.2,
+   "no": "142B",
+   "zh": "捕鲸者",
+   "unmapped": false,
+   "gist": "捕鲸成功且恰好只用了1张长矛时，收回这张长矛。",
+   "pts": 3,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 192,
+   "w": 98.5,
+   "wr": 51.3,
+   "lo": 44.3,
+   "hi": 58.3,
+   "lift": 1.3,
+   "avg": 212.8,
+   "no": "176B",
+   "zh": "礼仪指导师",
+   "unmapped": false,
+   "gist": "每次在一次行动中打出≥1张职业卡后，得1豌豆。",
+   "pts": 3,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 78,
+   "w": 40.0,
+   "wr": 51.3,
+   "lo": 40.4,
+   "hi": 62.1,
+   "lift": 1.3,
+   "avg": 206.4,
+   "no": "49C",
+   "zh": "农夫",
+   "unmapped": false,
+   "gist": "随时可弃1头牛，换豌豆、亚麻、豆子、谷物、卷心菜各1。",
+   "pts": 3,
+   "deck": "C",
+   "type": "任意时刻"
+  },
+  {
+   "n": 77,
+   "w": 39.5,
+   "wr": 51.3,
+   "lo": 40.3,
+   "hi": 62.1,
+   "lift": 1.3,
+   "avg": 215.8,
+   "no": "167B",
+   "zh": "试味者",
+   "unmapped": false,
+   "gist": "宴会阶段开始时，供应区有1/≥2香料则得1/2银币。",
+   "pts": 3,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 124,
+   "w": 63.5,
+   "wr": 51.2,
+   "lo": 42.5,
+   "hi": 59.8,
+   "lift": 1.2,
+   "avg": 209.8,
+   "no": "186A",
+   "zh": "豌豆粉面包工",
+   "unmapped": false,
+   "gist": "宴会阶段可横放最多2个豌豆（原本同种只能横放1个）。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 340,
+   "w": 174.0,
+   "wr": 51.2,
+   "lo": 45.9,
+   "hi": 56.4,
+   "lift": 1.2,
+   "avg": 210.8,
+   "no": "113a",
+   "zh": "学徒工匠",
+   "unmapped": false,
+   "gist": "每次使用手工制造行动格前，可从山脉板块拿1资源。",
+   "pts": 0,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 214,
+   "w": 109.5,
+   "wr": 51.2,
+   "lo": 44.5,
+   "hi": 57.8,
+   "lift": 1.2,
+   "avg": 209.1,
+   "no": "147A",
+   "zh": "舵手",
+   "unmapped": false,
+   "gist": "有商船时，需要长船的行动（突袭/抢劫/掠夺/远方探索）可改用商船。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 86,
+   "w": 44.0,
+   "wr": 51.2,
+   "lo": 40.8,
+   "hi": 61.4,
+   "lift": 1.2,
+   "avg": 212.4,
+   "no": "48A",
+   "zh": "农场主",
+   "unmapped": false,
+   "gist": "随时可弃掉牛棚里1头牛，换1珠宝。",
+   "pts": 3,
+   "deck": "A",
+   "type": "任意时刻"
+  },
+  {
+   "n": 223,
+   "w": 113.5,
+   "wr": 50.9,
+   "lo": 44.4,
+   "hi": 57.4,
+   "lift": 0.9,
+   "avg": 211.5,
+   "no": "19C",
+   "zh": "主人",
+   "unmapped": false,
+   "gist": "打出时按特殊板块数恰3/恰4/≥5，得丝绸/香料/珠宝。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 117,
+   "w": 59.0,
+   "wr": 50.4,
+   "lo": 41.5,
+   "hi": 59.3,
+   "lift": 0.4,
+   "avg": 207.6,
+   "no": "74A",
+   "zh": "牧牛人",
+   "unmapped": false,
+   "gist": "打出时可付2银币+1谷物，得1头未怀孕的牛。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 145,
+   "w": 73.0,
+   "wr": 50.3,
+   "lo": 42.3,
+   "hi": 58.4,
+   "lift": 0.3,
+   "avg": 213.1,
+   "no": "31C",
+   "zh": "仓库管理员",
+   "unmapped": false,
+   "gist": "打出时若供应区某种物资恰好有3个，再得1个同种物资。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 344,
+   "w": 173.0,
+   "wr": 50.3,
+   "lo": 45.0,
+   "hi": 55.5,
+   "lift": 0.3,
+   "avg": 209.6,
+   "no": "15C",
+   "zh": "佃农",
+   "unmapped": false,
+   "gist": "打出时每座石屋/长屋得2蜂蜜酒；之后每建1座石屋/长屋得1兽皮。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 219,
+   "w": 109.5,
+   "wr": 50.0,
+   "lo": 43.4,
+   "hi": 56.6,
+   "lift": 0.0,
+   "avg": 209.4,
+   "no": "87A",
+   "zh": "布道者",
+   "unmapped": false,
+   "gist": "打出时拿十字架，或从单一山脉板块拿4个资源。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 20,
+   "w": 10.0,
+   "wr": 50.0,
+   "lo": 29.9,
+   "hi": 70.1,
+   "lift": 0.0,
+   "avg": 208.9,
+   "no": "131c",
+   "zh": "诱饵放置者",
+   "unmapped": false,
+   "gist": "每次铺设陷阱（无论成败），可用1鱼干换1野味。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 2,
+   "w": 1.0,
+   "wr": 50.0,
+   "lo": 9.5,
+   "hi": 90.5,
+   "lift": 0.0,
+   "avg": 150.5,
+   "no": "45C",
+   "zh": "海盗",
+   "unmapped": false,
+   "gist": "随时可用1木头+6银币换1藏宝箱。",
+   "pts": -1,
+   "deck": "C",
+   "type": "任意时刻"
+  },
+  {
+   "n": 152,
+   "w": 76.0,
+   "wr": 50.0,
+   "lo": 42.1,
+   "hi": 57.9,
+   "lift": 0.0,
+   "avg": 207.1,
+   "no": "152A",
+   "zh": "商人",
+   "unmapped": false,
+   "gist": "每次执行「升级3件/4件物资」时，可对其中1件再升级1次。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 2,
+   "w": 1.0,
+   "wr": 50.0,
+   "lo": 9.5,
+   "hi": 90.5,
+   "lift": 0.0,
+   "avg": 203.5,
+   "no": "",
+   "zh": "难民帮手*",
+   "unmapped": true,
+   "gist": "（BGA 译名未映射到卡号，按原名聚合，无卡面元数据）",
+   "pts": null,
+   "type": ""
+  },
+  {
+   "n": 78,
+   "w": 39.0,
+   "wr": 50.0,
+   "lo": 39.2,
+   "hi": 60.8,
+   "lift": 0.0,
+   "avg": 203.1,
+   "no": "78B",
+   "zh": "旅行商人",
+   "unmapped": false,
+   "gist": "打出时按商船数1/2/3/4，把2/4/6/7块物资翻到另一面。",
+   "pts": 0,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 68,
+   "w": 34.0,
+   "wr": 50.0,
+   "lo": 38.4,
+   "hi": 61.6,
+   "lift": 0.0,
+   "avg": 202.0,
+   "no": "168C",
+   "zh": "拉德的雅尔",
+   "unmapped": false,
+   "gist": "每当你庭之广场上的维京人恰好变成3个，得1银币。",
+   "pts": 2,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 13,
+   "w": 6.5,
+   "wr": 50.0,
+   "lo": 26.1,
+   "hi": 73.9,
+   "lift": 0.0,
+   "avg": 206.8,
+   "no": "171A",
+   "zh": "亚麻籽面包工",
+   "unmapped": false,
+   "gist": "有收获的轮次收获后，可用1亚麻换1谷物+1银币。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 56,
+   "w": 28.0,
+   "wr": 50.0,
+   "lo": 37.3,
+   "hi": 62.7,
+   "lift": 0.0,
+   "avg": 208.5,
+   "no": "55C",
+   "zh": "会计",
+   "unmapped": false,
+   "gist": "随时可付3银币，把1个箱子换成藏宝箱。",
+   "pts": 2,
+   "deck": "C",
+   "type": "任意时刻"
+  },
+  {
+   "n": 12,
+   "w": 6.0,
+   "wr": 50.0,
+   "lo": 25.4,
+   "hi": 74.6,
+   "lift": 0.0,
+   "avg": 203.6,
+   "no": "13B",
+   "zh": "弓箭手",
+   "unmapped": false,
+   "gist": "打出时拿1张弓箭；之后狩猎时每颗骰-1。",
+   "pts": 1,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 10,
+   "w": 5.0,
+   "wr": 50.0,
+   "lo": 23.7,
+   "hi": 76.3,
+   "lift": 0.0,
+   "avg": 205.6,
+   "no": "140A",
+   "zh": "炼油工",
+   "unmapped": false,
+   "gist": "每次捕鲸成功，额外得1油（共2油）。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 2,
+   "w": 1.0,
+   "wr": 50.0,
+   "lo": 9.5,
+   "hi": 90.5,
+   "lift": 0.0,
+   "avg": 208.0,
+   "no": "21b",
+   "zh": "采集者",
+   "unmapped": false,
+   "gist": "打出时可立即只为你的部落版图单独结算一次奖励阶段。",
+   "pts": 1,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 2,
+   "w": 1.0,
+   "wr": 50.0,
+   "lo": 9.5,
+   "hi": 90.5,
+   "lift": 0.0,
+   "avg": 184.5,
+   "no": "149A",
+   "zh": "牧师",
+   "unmapped": false,
+   "gist": "每次使用任一海外交易行动格前，得1油。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 2,
+   "w": 1.0,
+   "wr": 50.0,
+   "lo": 9.5,
+   "hi": 90.5,
+   "lift": 0.0,
+   "avg": 155.5,
+   "no": "138c",
+   "zh": "强盗",
+   "unmapped": false,
+   "gist": "突袭/抢劫时可拿物资的绿色面，其战力值按蓝色背面-1计。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 130,
+   "w": 64.5,
+   "wr": 49.6,
+   "lo": 41.2,
+   "hi": 58.1,
+   "lift": -0.4,
+   "avg": 207.6,
+   "no": "181C",
+   "zh": "船帆修补者",
+   "unmapped": false,
+   "gist": "打出后一旦有≥3艘商船/长船，若当时收入≤4/9/30，得3/2/1羊毛。",
+   "pts": 1,
+   "deck": "C",
+   "type": "条件触发"
+  },
+  {
+   "n": 147,
+   "w": 72.5,
+   "wr": 49.3,
+   "lo": 41.4,
+   "hi": 57.3,
+   "lift": -0.7,
+   "avg": 211.6,
+   "no": "27A",
+   "zh": "渔夫",
+   "unmapped": false,
+   "gist": "打出时每艘捕鲸船得1鱼干。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 59,
+   "w": 29.0,
+   "wr": 49.2,
+   "lo": 36.8,
+   "hi": 61.6,
+   "lift": -0.8,
+   "avg": 212.2,
+   "no": "95A",
+   "zh": "流浪者",
+   "unmapped": false,
+   "gist": "无收获的轮次，可从一个山脉板块拿2个资源。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 229,
+   "w": 112.5,
+   "wr": 49.1,
+   "lo": 42.7,
+   "hi": 55.6,
+   "lift": -0.9,
+   "avg": 210.7,
+   "no": "62b",
+   "zh": "能干的铁匠",
+   "unmapped": false,
+   "gist": "打出时可付1铁矿+1银币，拿十字架或披风钉特殊板块。",
+   "pts": 3,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 139,
+   "w": 68.0,
+   "wr": 48.9,
+   "lo": 40.8,
+   "hi": 57.1,
+   "lift": -1.1,
+   "avg": 210.8,
+   "no": "25B",
+   "zh": "肉贩",
+   "unmapped": false,
+   "gist": "打出时每艘商船得1腌肉。",
+   "pts": 1,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 159,
+   "w": 77.5,
+   "wr": 48.7,
+   "lo": 41.1,
+   "hi": 56.4,
+   "lift": -1.3,
+   "avg": 209.0,
+   "no": "70B",
+   "zh": "信使",
+   "unmapped": false,
+   "gist": "打出时可把任一玩家版图上的披风钉拿进你的供应区，原位补银器+卢恩石。",
+   "pts": 0,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 307,
+   "w": 149.5,
+   "wr": 48.7,
+   "lo": 43.2,
+   "hi": 54.3,
+   "lift": -1.3,
+   "avg": 212.3,
+   "no": "100b",
+   "zh": "送葬者",
+   "unmapped": false,
+   "gist": "每在探索版图上放1个卢恩石，得1银币。",
+   "pts": -1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 176,
+   "w": 85.5,
+   "wr": 48.6,
+   "lo": 41.3,
+   "hi": 55.9,
+   "lift": -1.4,
+   "avg": 212.0,
+   "no": "178B",
+   "zh": "捕鲸船建造者",
+   "unmapped": false,
+   "gist": "打出后一旦拥有4艘商船/长船，免费得2艘捕鲸船（仅一次）。",
+   "pts": 0,
+   "deck": "B",
+   "type": "条件触发"
+  },
+  {
+   "n": 33,
+   "w": 16.0,
+   "wr": 48.5,
+   "lo": 32.5,
+   "hi": 64.8,
+   "lift": -1.5,
+   "avg": 203.5,
+   "no": "173B",
+   "zh": "雕刻师",
+   "unmapped": false,
+   "gist": "山脉阶段每移除1个铁矿/「2银币」，你得1/2银币。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 161,
+   "w": 78.0,
+   "wr": 48.4,
+   "lo": 40.9,
+   "hi": 56.1,
+   "lift": -1.6,
+   "avg": 208.5,
+   "no": "148C",
+   "zh": "香料商人",
+   "unmapped": false,
+   "gist": "每次付≥1木头建商船后，可花3银币买1香料。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 159,
+   "w": 76.5,
+   "wr": 48.1,
+   "lo": 40.5,
+   "hi": 55.8,
+   "lift": -1.9,
+   "avg": 211.4,
+   "no": "112b",
+   "zh": "酒保",
+   "unmapped": false,
+   "gist": "每次使用手工制造行动格，额外得1蜂蜜酒。",
+   "pts": 0,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 131,
+   "w": 63.0,
+   "wr": 48.1,
+   "lo": 39.7,
+   "hi": 56.6,
+   "lift": -1.9,
+   "avg": 207.9,
+   "no": "85C",
+   "zh": "吹号者",
+   "unmapped": false,
+   "gist": "打出时可付1银币狩猎一次，和/或付2银币铺设陷阱一次。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 168,
+   "w": 80.5,
+   "wr": 47.9,
+   "lo": 40.5,
+   "hi": 55.4,
+   "lift": -2.1,
+   "avg": 207.7,
+   "no": "103C",
+   "zh": "林中铁匠",
+   "unmapped": false,
+   "gist": "在铁矿换箱子格或锻造格用铁矿交换前，可先从山脉板块拿1资源。",
+   "pts": 3,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 65,
+   "w": 31.0,
+   "wr": 47.7,
+   "lo": 36.0,
+   "hi": 59.6,
+   "lift": -2.3,
+   "avg": 210.4,
+   "no": "29B",
+   "zh": "肉库保管员",
+   "unmapped": false,
+   "gist": "打出时供应区每有1对「野味+鲸肉」，得1腌肉。",
+   "pts": 3,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 183,
+   "w": 87.0,
+   "wr": 47.5,
+   "lo": 40.4,
+   "hi": 54.8,
+   "lift": -2.5,
+   "avg": 211.3,
+   "no": "146C",
+   "zh": "雪橇搬运者",
+   "unmapped": false,
+   "gist": "狩猎和铺设陷阱时，每颗骰-1。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 40,
+   "w": 19.0,
+   "wr": 47.5,
+   "lo": 32.9,
+   "hi": 62.5,
+   "lift": -2.5,
+   "avg": 210.4,
+   "no": "184C",
+   "zh": "赞助者",
+   "unmapped": false,
+   "gist": "打出时若有≥3铁矿，可花4木头或3银币买1艘长船并放3铁矿上船。",
+   "pts": 0,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 20,
+   "w": 9.5,
+   "wr": 47.5,
+   "lo": 27.9,
+   "hi": 68.0,
+   "lift": -2.5,
+   "avg": 192.7,
+   "no": "129b",
+   "zh": "肉类腌制者",
+   "unmapped": false,
+   "gist": "每次铺设陷阱成功后，可弃1张陷阱卡换1腌肉。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 74,
+   "w": 35.0,
+   "wr": 47.3,
+   "lo": 36.3,
+   "hi": 58.5,
+   "lift": -2.7,
+   "avg": 209.0,
+   "no": "50A",
+   "zh": "卢恩石雕刻工",
+   "unmapped": false,
+   "gist": "随时可用1卢恩石换1兽皮。",
+   "pts": 2,
+   "deck": "A",
+   "type": "任意时刻"
+  },
+  {
+   "n": 225,
+   "w": 106.5,
+   "wr": 47.3,
+   "lo": 40.9,
+   "hi": 53.8,
+   "lift": -2.7,
+   "avg": 207.4,
+   "no": "73C",
+   "zh": "金属匠",
+   "unmapped": false,
+   "gist": "打出时三选一：免费拿1银器、花2银币买十字架、花5银币买圣杯。",
+   "pts": 2,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 106,
+   "w": 50.0,
+   "wr": 47.2,
+   "lo": 37.9,
+   "hi": 56.6,
+   "lift": -2.8,
+   "avg": 209.1,
+   "no": "83A",
+   "zh": "批发商",
+   "unmapped": false,
+   "gist": "打出时可执行一次「升级4件物资」，但4件必须是同一种。",
+   "pts": 1,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 174,
+   "w": 81.0,
+   "wr": 46.6,
+   "lo": 39.3,
+   "hi": 54.0,
+   "lift": -3.4,
+   "avg": 209.7,
+   "no": "71C",
+   "zh": "旅店老板",
+   "unmapped": false,
+   "gist": "打出时可把任一玩家版图上的角杯拿进你的供应区，原位补箱子+卢恩石。",
+   "pts": -1,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 153,
+   "w": 71.0,
+   "wr": 46.4,
+   "lo": 38.7,
+   "hi": 54.3,
+   "lift": -3.6,
+   "avg": 207.9,
+   "no": "137a",
+   "zh": "格斗家",
+   "unmapped": false,
+   "gist": "突袭/抢劫时可用长矛代替长剑（可任意混用）。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 103,
+   "w": 47.5,
+   "wr": 46.1,
+   "lo": 36.8,
+   "hi": 55.7,
+   "lift": -3.9,
+   "avg": 207.6,
+   "no": "105B",
+   "zh": "商船建造者",
+   "unmapped": false,
+   "gist": "使用第1列建捕鲸船的行动格时，可改为花3木头建1艘商船。",
+   "pts": 3,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 165,
+   "w": 76.0,
+   "wr": 46.1,
+   "lo": 38.6,
+   "hi": 53.7,
+   "lift": -3.9,
+   "avg": 210.0,
+   "no": "153a",
+   "zh": "老练的猎人",
+   "unmapped": false,
+   "gist": "需要掷骰的行动最多可掷4次（原为3次）。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 12,
+   "w": 5.5,
+   "wr": 45.8,
+   "lo": 22.3,
+   "hi": 71.4,
+   "lift": -4.2,
+   "avg": 189.9,
+   "no": "159B",
+   "zh": "快乐的猎人",
+   "unmapped": false,
+   "gist": "宴会阶段放了≥1野味后，可不放人立即执行一次狩猎。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 57,
+   "w": 26.0,
+   "wr": 45.6,
+   "lo": 33.4,
+   "hi": 58.4,
+   "lift": -4.4,
+   "avg": 206.8,
+   "no": "2C",
+   "zh": "老主顾",
+   "unmapped": false,
+   "gist": "行动格费用≥2银币时总价减1（含第2轮起的移民、买腌肉/牛、买特殊板块）。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 11,
+   "w": 5.0,
+   "wr": 45.5,
+   "lo": 21.3,
+   "hi": 72.0,
+   "lift": -4.5,
+   "avg": 211.8,
+   "no": "143B",
+   "zh": "鹿角贩卖者",
+   "unmapped": false,
+   "gist": "每次狩猎成功，额外得1银币。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 95,
+   "w": 43.0,
+   "wr": 45.3,
+   "lo": 35.6,
+   "hi": 55.3,
+   "lift": -4.7,
+   "avg": 211.4,
+   "no": "154a",
+   "zh": "伐木工",
+   "unmapped": false,
+   "gist": "行动阶段单次维京人行动得≥2木头时，额外得1银币。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 81,
+   "w": 36.5,
+   "wr": 45.1,
+   "lo": 34.7,
+   "hi": 55.9,
+   "lift": -4.9,
+   "avg": 211.1,
+   "no": "44B",
+   "zh": "老练的裁缝",
+   "unmapped": false,
+   "gist": "随时可用1兽皮+1羊毛+1亚麻布换1衣服+3银币。",
+   "pts": 1,
+   "deck": "B",
+   "type": "任意时刻"
+  },
+  {
+   "n": 82,
+   "w": 37.0,
+   "wr": 45.1,
+   "lo": 34.8,
+   "hi": 55.9,
+   "lift": -4.9,
+   "avg": 209.3,
+   "no": "119b",
+   "zh": "送奶工",
+   "unmapped": false,
+   "gist": "每次使用每周集市行动格，额外得1牛奶。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 20,
+   "w": 9.0,
+   "wr": 45.0,
+   "lo": 25.8,
+   "hi": 65.8,
+   "lift": -5.0,
+   "avg": 180.8,
+   "no": "4c",
+   "zh": "猎人",
+   "unmapped": false,
+   "gist": "你所有掷骰结果永久-1（突袭、抢劫也一样）。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 156,
+   "w": 69.5,
+   "wr": 44.6,
+   "lo": 37.0,
+   "hi": 52.4,
+   "lift": -5.4,
+   "avg": 206.6,
+   "no": "182C",
+   "zh": "香草园丁",
+   "unmapped": false,
+   "gist": "拥有≥2座石屋/长屋后，可随时一次性用2/5木头换1/2香料。",
+   "pts": 1,
+   "deck": "C",
+   "type": "条件触发"
+  },
+  {
+   "n": 258,
+   "w": 115.0,
+   "wr": 44.6,
+   "lo": 38.6,
+   "hi": 50.7,
+   "lift": -5.4,
+   "avg": 204.7,
+   "no": "91c",
+   "zh": "后来者",
+   "unmapped": false,
+   "gist": "行动阶段末可付1银币，不放人使用与你第1列维京人上下相邻的空格。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 89,
+   "w": 39.5,
+   "wr": 44.4,
+   "lo": 34.5,
+   "hi": 54.7,
+   "lift": -5.6,
+   "avg": 204.4,
+   "no": "72B",
+   "zh": "雅尔",
+   "unmapped": false,
+   "gist": "打出时可花等于当前轮数的银币买1座石屋。",
+   "pts": 2,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 114,
+   "w": 50.5,
+   "wr": 44.3,
+   "lo": 35.5,
+   "hi": 53.5,
+   "lift": -5.7,
+   "avg": 204.2,
+   "no": "172C",
+   "zh": "烹鱼厨师",
+   "unmapped": false,
+   "gist": "宴会阶段后，可把宴会桌上的鱼干移进你的石屋/长屋。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 116,
+   "w": 51.0,
+   "wr": 44.0,
+   "lo": 35.3,
+   "hi": 53.0,
+   "lift": -6.0,
+   "avg": 212.9,
+   "no": "58A",
+   "zh": "亚麻籽榨油工",
+   "unmapped": false,
+   "gist": "随时可用2亚麻换3油。",
+   "pts": 3,
+   "deck": "A",
+   "type": "任意时刻"
+  },
+  {
+   "n": 32,
+   "w": 14.0,
+   "wr": 43.8,
+   "lo": 28.2,
+   "hi": 60.7,
+   "lift": -6.2,
+   "avg": 201.3,
+   "no": "185B",
+   "zh": "杜里斯特旅行者",
+   "unmapped": false,
+   "gist": "每次要执行突袭时，可改为执行一次「升级2件物资」。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 51,
+   "w": 21.5,
+   "wr": 42.2,
+   "lo": 29.6,
+   "hi": 55.8,
+   "lift": -7.8,
+   "avg": 208.3,
+   "no": "156B",
+   "zh": "碎石者",
+   "unmapped": false,
+   "gist": "行动阶段单次维京人行动得≥1石块时，额外得1银币。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 154,
+   "w": 64.5,
+   "wr": 41.9,
+   "lo": 34.4,
+   "hi": 49.8,
+   "lift": -8.1,
+   "avg": 209.3,
+   "no": "7A",
+   "zh": "磨坊工",
+   "unmapped": false,
+   "gist": "每轮宴会阶段后，供应区有1/2个谷物则得1/2银币。",
+   "pts": 3,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 143,
+   "w": 59.5,
+   "wr": 41.6,
+   "lo": 33.9,
+   "hi": 49.8,
+   "lift": -8.4,
+   "avg": 208.0,
+   "no": "120b",
+   "zh": "中间商",
+   "unmapped": false,
+   "gist": "每次使用每周集市行动格后，可付1银币执行一次「升级1件物资」。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 77,
+   "w": 32.0,
+   "wr": 41.6,
+   "lo": 31.2,
+   "hi": 52.7,
+   "lift": -8.4,
+   "avg": 205.5,
+   "no": "11c",
+   "zh": "鱼叉猎人",
+   "unmapped": false,
+   "gist": "打出时拿1张长矛；之后捕鲸时每用1张长矛，每颗骰-2而非-1。",
+   "pts": 1,
+   "deck": "C",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 11,
+   "w": 4.5,
+   "wr": 40.9,
+   "lo": 18.1,
+   "hi": 68.4,
+   "lift": -9.1,
+   "avg": 199.6,
+   "no": "125c",
+   "zh": "记录员",
+   "unmapped": false,
+   "gist": "每次执行探索或移民行动，额外得1卢恩石。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 27,
+   "w": 11.0,
+   "wr": 40.7,
+   "lo": 24.5,
+   "hi": 59.3,
+   "lift": -9.3,
+   "avg": 198.0,
+   "no": "144B",
+   "zh": "猎鹿人",
+   "unmapped": false,
+   "gist": "每次狩猎成功，可花2银币买1块皮与骨。",
+   "pts": 0,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 32,
+   "w": 13.0,
+   "wr": 40.6,
+   "lo": 25.5,
+   "hi": 57.7,
+   "lift": -9.4,
+   "avg": 202.7,
+   "no": "188C",
+   "zh": "采矿工人",
+   "unmapped": false,
+   "gist": "打出时1/2/3/4人局得0/1/2/3银币；每拿山脉末格「2银币」多得1银币。",
+   "pts": 0,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 70,
+   "w": 28.0,
+   "wr": 40.0,
+   "lo": 29.3,
+   "hi": 51.7,
+   "lift": -10.0,
+   "avg": 207.1,
+   "no": "90C",
+   "zh": "剑斗士",
+   "unmapped": false,
+   "gist": "每次突袭前可把该长船上1铁矿放回，本次突袭每颗骰+2。",
+   "pts": 2,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 5,
+   "w": 2.0,
+   "wr": 40.0,
+   "lo": 11.8,
+   "hi": 76.9,
+   "lift": -10.0,
+   "avg": 191.8,
+   "no": "",
+   "zh": "皮匠*",
+   "unmapped": true,
+   "gist": "（BGA 译名未映射到卡号，按原名聚合，无卡面元数据）",
+   "pts": null,
+   "type": ""
+  },
+  {
+   "n": 27,
+   "w": 10.5,
+   "wr": 38.9,
+   "lo": 23.0,
+   "hi": 57.5,
+   "lift": -11.1,
+   "avg": 206.4,
+   "no": "35A",
+   "zh": "饲养员",
+   "unmapped": false,
+   "gist": "打出时可只为自己单独进行一次动物繁殖阶段。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 48,
+   "w": 18.5,
+   "wr": 38.5,
+   "lo": 26.1,
+   "hi": 52.7,
+   "lift": -11.5,
+   "avg": 213.2,
+   "no": "155b",
+   "zh": "制桶匠",
+   "unmapped": false,
+   "gist": "行动阶段单次维京人行动得≥2木头后，可用1木头换1鱼干。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 47,
+   "w": 18.0,
+   "wr": 38.3,
+   "lo": 25.8,
+   "hi": 52.6,
+   "lift": -11.7,
+   "avg": 204.1,
+   "no": "51B",
+   "zh": "老练的石匠",
+   "unmapped": false,
+   "gist": "随时可用1卢恩石换1银币，再加1牛奶或1卷心菜。",
+   "pts": 1,
+   "deck": "B",
+   "type": "任意时刻"
+  },
+  {
+   "n": 48,
+   "w": 17.5,
+   "wr": 36.5,
+   "lo": 24.3,
+   "hi": 50.6,
+   "lift": -13.5,
+   "avg": 203.5,
+   "no": "141c",
+   "zh": "象牙雕刻工",
+   "unmapped": false,
+   "gist": "捕鲸成功且未付木头时，按用1/2/3艘捕鲸船得卷心菜/豆子/豌豆。",
+   "pts": 2,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 35,
+   "w": 12.5,
+   "wr": 35.7,
+   "lo": 22.0,
+   "hi": 52.3,
+   "lift": -14.3,
+   "avg": 198.5,
+   "no": "123C",
+   "zh": "油贩",
+   "unmapped": false,
+   "gist": "每次用带「升级1件物资」的行动格后，可用1油换1银器。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 31,
+   "w": 11.0,
+   "wr": 35.5,
+   "lo": 21.1,
+   "hi": 53.1,
+   "lift": -14.5,
+   "avg": 206.5,
+   "no": "102B",
+   "zh": "毛皮商人",
+   "unmapped": false,
+   "gist": "行动格给你「升级1件物资」时，可改为用1野味或1丝绸换1毛皮。",
+   "pts": 2,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 40,
+   "w": 13.5,
+   "wr": 33.8,
+   "lo": 21.1,
+   "hi": 49.2,
+   "lift": -16.2,
+   "avg": 207.4,
+   "no": "80B",
+   "zh": "牧童",
+   "unmapped": false,
+   "gist": "打出时可花2银币得1只未怀孕的羊。",
+   "pts": 0,
+   "deck": "B",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 9,
+   "w": 3.0,
+   "wr": 33.3,
+   "lo": 12.1,
+   "hi": 64.6,
+   "lift": -16.7,
+   "avg": 178.1,
+   "no": "128A",
+   "zh": "挖掘者",
+   "unmapped": false,
+   "gist": "每次铺设陷阱成功，可从山脉板块拿1资源。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 6,
+   "w": 2.0,
+   "wr": 33.3,
+   "lo": 9.7,
+   "hi": 70.0,
+   "lift": -16.7,
+   "avg": 198.2,
+   "no": "37A",
+   "zh": "外国商人",
+   "unmapped": false,
+   "gist": "每次海外交易前，可执行一次「升级1件物资」。",
+   "pts": 1,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 16,
+   "w": 5.0,
+   "wr": 31.2,
+   "lo": 14.2,
+   "hi": 55.6,
+   "lift": -18.8,
+   "avg": 194.6,
+   "no": "127b",
+   "zh": "钓鱼者",
+   "unmapped": false,
+   "gist": "每次铺设陷阱成功，额外得1鱼干。",
+   "pts": 1,
+   "deck": "B",
+   "type": "每次/持续"
+  },
+  {
+   "n": 31,
+   "w": 8.5,
+   "wr": 27.4,
+   "lo": 14.9,
+   "hi": 44.9,
+   "lift": -22.6,
+   "avg": 210.5,
+   "no": "122A",
+   "zh": "巡山人",
+   "unmapped": false,
+   "gist": "用拿山脉资源的行动格时，拿到2/3/4种资源分别加得蜂蜜酒/兽皮/箱子。",
+   "pts": 0,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 11,
+   "w": 3.0,
+   "wr": 27.3,
+   "lo": 9.7,
+   "hi": 56.6,
+   "lift": -22.7,
+   "avg": 191.2,
+   "no": "169C",
+   "zh": "播种者",
+   "unmapped": false,
+   "gist": "有收获的轮次，已有亚麻则多收1亚麻；已有谷物时可改为多收1谷物。",
+   "pts": 1,
+   "deck": "C",
+   "type": "每次/持续"
+  },
+  {
+   "n": 22,
+   "w": 6.0,
+   "wr": 27.3,
+   "lo": 13.2,
+   "hi": 48.2,
+   "lift": -22.7,
+   "avg": 204.1,
+   "no": "36A",
+   "zh": "船上的厨师",
+   "unmapped": false,
+   "gist": "每次海外交易前，可对1个腌肉/野味/鲸肉执行一次「升级1件物资」。",
+   "pts": 2,
+   "deck": "A",
+   "type": "每次/持续"
+  },
+  {
+   "n": 10,
+   "w": 2.0,
+   "wr": 20.0,
+   "lo": 5.7,
+   "hi": 51.0,
+   "lift": -30.0,
+   "avg": 180.7,
+   "no": "34a",
+   "zh": "牧羊人",
+   "unmapped": false,
+   "gist": "打出时有≥2只羊得1牛奶+1羊毛；≥4只羊再多得1羊毛。",
+   "pts": 0,
+   "deck": "A",
+   "type": "立即（打出时）"
+  },
+  {
+   "n": 8,
+   "w": 1.0,
+   "wr": 12.5,
+   "lo": 2.2,
+   "hi": 47.1,
+   "lift": -37.5,
+   "avg": 187.9,
+   "no": "54A",
+   "zh": "零售商",
+   "unmapped": false,
+   "gist": "随时可把银器按1:1换成丝绸或箱子。",
+   "pts": 3,
+   "deck": "A",
+   "type": "任意时刻"
+  }
+ ],
+ "pairs": [
+  {
+   "n": 462,
+   "w": 363.0,
+   "wr": 78.6,
+   "lo": 74.6,
+   "hi": 82.1,
+   "lift": 28.6,
+   "a": "bear_island",
+   "b": "tierra_del_fuego",
+   "zh": "熊岛 + 火地岛",
+   "icon": "熊+火",
+   "wr_a": 49.0,
+   "n_a": 2946,
+   "wr_b": 60.2,
+   "n_b": 2975,
+   "mean": 54.6,
+   "pair_lift": 23.9
+  },
+  {
+   "n": 1075,
+   "w": 794.0,
+   "wr": 73.9,
+   "lo": 71.2,
+   "hi": 76.4,
+   "lift": 23.9,
+   "a": "isle_of_mull",
+   "b": "tierra_del_fuego",
+   "zh": "马尔岛 + 火地岛",
+   "icon": "马+火",
+   "wr_a": 57.7,
+   "n_a": 2985,
+   "wr_b": 60.2,
+   "n_b": 2975,
+   "mean": 59.0,
+   "pair_lift": 14.9
+  },
+  {
+   "n": 486,
+   "w": 333.0,
+   "wr": 68.5,
+   "lo": 64.3,
+   "hi": 72.5,
+   "lift": 18.5,
+   "a": "isle_of_mull",
+   "b": "labrador",
+   "zh": "马尔岛 + 拉布拉多半岛",
+   "icon": "马+拉",
+   "wr_a": 57.7,
+   "n_a": 2985,
+   "wr_b": 59.4,
+   "n_b": 1043,
+   "mean": 58.6,
+   "pair_lift": 10.0
+  },
+  {
+   "n": 425,
+   "w": 271.0,
+   "wr": 63.8,
+   "lo": 59.1,
+   "hi": 68.2,
+   "lift": 13.8,
+   "a": "islay",
+   "b": "labrador",
+   "zh": "艾雷岛 + 拉布拉多半岛",
+   "icon": "艾+拉",
+   "wr_a": 54.7,
+   "n_a": 1790,
+   "wr_b": 59.4,
+   "n_b": 1043,
+   "mean": 57.1,
+   "pair_lift": 6.7
+  },
+  {
+   "n": 281,
+   "w": 157.0,
+   "wr": 55.9,
+   "lo": 50.0,
+   "hi": 61.6,
+   "lift": 5.9,
+   "a": "islay",
+   "b": "newfoundland",
+   "zh": "艾雷岛 + 纽芬兰岛",
+   "icon": "艾+纽",
+   "wr_a": 54.7,
+   "n_a": 1790,
+   "wr_b": 53.4,
+   "n_b": 831,
+   "mean": 54.1,
+   "pair_lift": 1.8
+  },
+  {
+   "n": 241,
+   "w": 131.5,
+   "wr": 54.6,
+   "lo": 48.3,
+   "hi": 60.7,
+   "lift": 4.6,
+   "a": "isle_of_man",
+   "b": "newfoundland",
+   "zh": "马恩岛 + 纽芬兰岛",
+   "icon": "马+纽",
+   "wr_a": 48.0,
+   "n_a": 2246,
+   "wr_b": 53.4,
+   "n_b": 831,
+   "mean": 50.7,
+   "pair_lift": 3.9
+  },
+  {
+   "n": 981,
+   "w": 499.5,
+   "wr": 50.9,
+   "lo": 47.8,
+   "hi": 54.0,
+   "lift": 0.9,
+   "a": "bear_island",
+   "b": "lofoten",
+   "zh": "熊岛 + 罗弗敦群岛",
+   "icon": "熊+罗",
+   "wr_a": 49.0,
+   "n_a": 2946,
+   "wr_b": 51.6,
+   "n_b": 2358,
+   "mean": 50.3,
+   "pair_lift": 0.6
+  },
+  {
+   "n": 533,
+   "w": 265.0,
+   "wr": 49.7,
+   "lo": 45.5,
+   "hi": 54.0,
+   "lift": -0.3,
+   "a": "iceland",
+   "b": "lofoten",
+   "zh": "冰岛 + 罗弗敦群岛",
+   "icon": "冰+罗",
+   "wr_a": 47.3,
+   "n_a": 1521,
+   "wr_b": 51.6,
+   "n_b": 2358,
+   "mean": 49.5,
+   "pair_lift": 0.3
+  },
+  {
+   "n": 383,
+   "w": 184.0,
+   "wr": 48.0,
+   "lo": 43.1,
+   "hi": 53.0,
+   "lift": -2.0,
+   "a": "greenland",
+   "b": "iceland",
+   "zh": "格陵兰岛 + 冰岛",
+   "icon": "格+冰",
+   "wr_a": 45.8,
+   "n_a": 711,
+   "wr_b": 47.3,
+   "n_b": 1521,
+   "mean": 46.5,
+   "pair_lift": 1.5
+  },
+  {
+   "n": 255,
+   "w": 120.0,
+   "wr": 47.1,
+   "lo": 41.0,
+   "hi": 53.2,
+   "lift": -2.9,
+   "a": "greenland",
+   "b": "isle_of_man",
+   "zh": "格陵兰岛 + 马恩岛",
+   "icon": "格+马",
+   "wr_a": 45.8,
+   "n_a": 711,
+   "wr_b": 48.0,
+   "n_b": 2246,
+   "mean": 46.9,
+   "pair_lift": 0.2
+  },
+  {
+   "n": 41,
+   "w": 18.0,
+   "wr": 43.9,
+   "lo": 29.9,
+   "hi": 59.0,
+   "lift": -6.1,
+   "a": "waterford",
+   "b": "wexford",
+   "zh": "沃特福德 + 韦克斯福德",
+   "icon": "沃+韦",
+   "wr_a": 36.5,
+   "n_a": 325,
+   "wr_b": 32.0,
+   "n_b": 233,
+   "mean": 34.2,
+   "pair_lift": 9.7
+  },
+  {
+   "n": 115,
+   "w": 46.5,
+   "wr": 40.4,
+   "lo": 31.9,
+   "hi": 49.6,
+   "lift": -9.6,
+   "a": "cork",
+   "b": "limerick",
+   "zh": "科克 + 利默里克",
+   "icon": "科+利",
+   "wr_a": 45.9,
+   "n_a": 960,
+   "wr_b": 44.0,
+   "n_b": 482,
+   "mean": 45.0,
+   "pair_lift": -4.5
+  },
+  {
+   "n": 72,
+   "w": 28.5,
+   "wr": 39.6,
+   "lo": 29.1,
+   "hi": 51.1,
+   "lift": -10.4,
+   "a": "cork",
+   "b": "waterford",
+   "zh": "科克 + 沃特福德",
+   "icon": "科+沃",
+   "wr_a": 45.9,
+   "n_a": 960,
+   "wr_b": 36.5,
+   "n_b": 325,
+   "mean": 41.2,
+   "pair_lift": -1.6
+  },
+  {
+   "n": 104,
+   "w": 40.0,
+   "wr": 38.5,
+   "lo": 29.7,
+   "hi": 48.1,
+   "lift": -11.5,
+   "a": "isle_of_skye",
+   "b": "limerick",
+   "zh": "斯凯岛 + 利默里克",
+   "icon": "斯+利",
+   "wr_a": 42.9,
+   "n_a": 1361,
+   "wr_b": 44.0,
+   "n_b": 482,
+   "mean": 43.4,
+   "pair_lift": -5.0
+  },
+  {
+   "n": 135,
+   "w": 48.5,
+   "wr": 35.9,
+   "lo": 28.3,
+   "hi": 44.3,
+   "lift": -14.1,
+   "a": "baffin_island",
+   "b": "isle_of_skye",
+   "zh": "巴芬岛 + 斯凯岛",
+   "icon": "巴+斯",
+   "wr_a": 41.2,
+   "n_a": 481,
+   "wr_b": 42.9,
+   "n_b": 1361,
+   "mean": 42.0,
+   "pair_lift": -6.1
+  }
+ ],
+ "duel": {
+  "groups": [
+   {
+    "title": "熊岛 vs 火地岛 · 对立局 2427 局（占 79.6%，平局 45）",
+    "items": [
+     {
+      "n": 2427,
+      "w": 1379.5,
+      "wr": 56.8,
+      "lo": 54.9,
+      "hi": 58.8,
+      "lift": 6.8,
+      "label": "火地岛方",
+      "icon": "火",
+      "avg": 213.3
+     },
+     {
+      "n": 2427,
+      "w": 1047.5,
+      "wr": 43.2,
+      "lo": 41.2,
+      "hi": 45.1,
+      "lift": -6.8,
+      "label": "熊岛方",
+      "icon": "熊",
+      "avg": 209.5
+     },
+     {
+      "n": 462,
+      "w": 363.0,
+      "wr": 78.6,
+      "lo": 74.6,
+      "hi": 82.1,
+      "lift": 28.6,
+      "label": "（对照）两岛归同一方",
+      "icon": "双",
+      "avg": 213.0
+     }
+    ]
+   },
+   {
+    "title": "└ 熊岛 vs 火地岛 前提下，第三岛归谁的影响（拿岛方胜率）",
+    "items": [
+     {
+      "n": 2400,
+      "w": 1425.5,
+      "wr": 59.4,
+      "lo": 57.4,
+      "hi": 61.3,
+      "lift": 9.4,
+      "label": "马尔岛",
+      "icon": "马",
+      "avg": 213.9
+     },
+     {
+      "n": 882,
+      "w": 514.0,
+      "wr": 58.3,
+      "lo": 55.0,
+      "hi": 61.5,
+      "lift": 8.3,
+      "label": "拉布拉多半岛",
+      "icon": "拉",
+      "avg": 214.2
+     },
+     {
+      "n": 1504,
+      "w": 827.5,
+      "wr": 55.0,
+      "lo": 52.5,
+      "hi": 57.5,
+      "lift": 5.0,
+      "label": "艾雷岛",
+      "icon": "艾",
+      "avg": 212.7
+     },
+     {
+      "n": 686,
+      "w": 377.0,
+      "wr": 55.0,
+      "lo": 51.2,
+      "hi": 58.6,
+      "lift": 5.0,
+      "label": "纽芬兰岛",
+      "icon": "纽",
+      "avg": 216.1
+     },
+     {
+      "n": 1933,
+      "w": 968.5,
+      "wr": 50.1,
+      "lo": 47.9,
+      "hi": 52.3,
+      "lift": 0.1,
+      "label": "罗弗敦群岛",
+      "icon": "罗",
+      "avg": 212.1
+     },
+     {
+      "n": 1200,
+      "w": 590.5,
+      "wr": 49.2,
+      "lo": 46.4,
+      "hi": 52.0,
+      "lift": -0.8,
+      "label": "冰岛",
+      "icon": "冰",
+      "avg": 211.5
+     },
+     {
+      "n": 306,
+      "w": 147.5,
+      "wr": 48.2,
+      "lo": 42.7,
+      "hi": 53.8,
+      "lift": -1.8,
+      "label": "利默里克",
+      "icon": "利",
+      "avg": 209.4
+     },
+     {
+      "n": 713,
+      "w": 328.0,
+      "wr": 46.0,
+      "lo": 42.4,
+      "hi": 49.7,
+      "lift": -4.0,
+      "label": "科克",
+      "icon": "科",
+      "avg": 208.4
+     },
+     {
+      "n": 548,
+      "w": 248.5,
+      "wr": 45.3,
+      "lo": 41.2,
+      "hi": 49.5,
+      "lift": -4.7,
+      "label": "格陵兰岛",
+      "icon": "格",
+      "avg": 207.0
+     },
+     {
+      "n": 1863,
+      "w": 840.5,
+      "wr": 45.1,
+      "lo": 42.9,
+      "hi": 47.4,
+      "lift": -4.9,
+      "label": "马恩岛",
+      "icon": "马",
+      "avg": 211.1
+     },
+     {
+      "n": 92,
+      "w": 41.0,
+      "wr": 44.6,
+      "lo": 34.8,
+      "hi": 54.7,
+      "lift": -5.4,
+      "label": "法罗群岛",
+      "icon": "法",
+      "avg": 217.1
+     },
+     {
+      "n": 54,
+      "w": 24.0,
+      "wr": 44.4,
+      "lo": 32.0,
+      "hi": 57.6,
+      "lift": -5.6,
+      "label": "奥克尼群岛",
+      "icon": "奥",
+      "avg": 207.9
+     },
+     {
+      "n": 18,
+      "w": 8.0,
+      "wr": 44.4,
+      "lo": 24.6,
+      "hi": 66.3,
+      "lift": -5.6,
+      "label": "凯思内斯",
+      "icon": "凯",
+      "avg": 200.6
+     },
+     {
+      "n": 1069,
+      "w": 471.5,
+      "wr": 44.1,
+      "lo": 41.2,
+      "hi": 47.1,
+      "lift": -5.9,
+      "label": "斯凯岛",
+      "icon": "斯",
+      "avg": 212.1
+     },
+     {
+      "n": 340,
+      "w": 148.0,
+      "wr": 43.5,
+      "lo": 38.4,
+      "hi": 48.8,
+      "lift": -6.5,
+      "label": "巴芬岛",
+      "icon": "巴",
+      "avg": 204.1
+     },
+     {
+      "n": 213,
+      "w": 77.5,
+      "wr": 36.4,
+      "lo": 30.2,
+      "hi": 43.0,
+      "lift": -13.6,
+      "label": "沃特福德",
+      "icon": "沃",
+      "avg": 203.0
+     },
+     {
+      "n": 157,
+      "w": 43.0,
+      "wr": 27.4,
+      "lo": 21.0,
+      "hi": 34.8,
+      "lift": -22.6,
+      "label": "韦克斯福德",
+      "icon": "韦",
+      "avg": 201.9
+     }
+    ]
+   },
+   {
+    "title": "罗弗敦群岛 vs 马尔岛 · 对立局 1722 局（占 56.5%，平局 33）",
+    "items": [
+     {
+      "n": 1722,
+      "w": 928.5,
+      "wr": 53.9,
+      "lo": 51.6,
+      "hi": 56.3,
+      "lift": 3.9,
+      "label": "马尔岛方",
+      "icon": "马",
+      "avg": 212.2
+     },
+     {
+      "n": 1722,
+      "w": 793.5,
+      "wr": 46.1,
+      "lo": 43.7,
+      "hi": 48.4,
+      "lift": -3.9,
+      "label": "罗弗敦群岛方",
+      "icon": "罗",
+      "avg": 210.4
+     },
+     {
+      "n": 595,
+      "w": 392.5,
+      "wr": 66.0,
+      "lo": 62.1,
+      "hi": 69.7,
+      "lift": 16.0,
+      "label": "（对照）两岛归同一方",
+      "icon": "双",
+      "avg": 212.6
+     }
+    ]
+   },
+   {
+    "title": "└ 罗弗敦群岛 vs 马尔岛 前提下，第三岛归谁的影响（拿岛方胜率）",
+    "items": [
+     {
+      "n": 646,
+      "w": 393.0,
+      "wr": 60.8,
+      "lo": 57.0,
+      "hi": 64.5,
+      "lift": 10.8,
+      "label": "拉布拉多半岛",
+      "icon": "拉",
+      "avg": 214.9
+     },
+     {
+      "n": 1709,
+      "w": 1027.0,
+      "wr": 60.1,
+      "lo": 57.8,
+      "hi": 62.4,
+      "lift": 10.1,
+      "label": "火地岛",
+      "icon": "火",
+      "avg": 214.4
+     },
+     {
+      "n": 472,
+      "w": 257.5,
+      "wr": 54.6,
+      "lo": 50.0,
+      "hi": 59.0,
+      "lift": 4.6,
+      "label": "纽芬兰岛",
+      "icon": "纽",
+      "avg": 214.6
+     },
+     {
+      "n": 1020,
+      "w": 553.0,
+      "wr": 54.2,
+      "lo": 51.1,
+      "hi": 57.3,
+      "lift": 4.2,
+      "label": "艾雷岛",
+      "icon": "艾",
+      "avg": 212.8
+     },
+     {
+      "n": 783,
+      "w": 400.5,
+      "wr": 51.1,
+      "lo": 47.7,
+      "hi": 54.6,
+      "lift": 1.1,
+      "label": "冰岛",
+      "icon": "冰",
+      "avg": 213.1
+     },
+     {
+      "n": 1308,
+      "w": 656.5,
+      "wr": 50.2,
+      "lo": 47.5,
+      "hi": 52.9,
+      "lift": 0.2,
+      "label": "马恩岛",
+      "icon": "马",
+      "avg": 212.1
+     },
+     {
+      "n": 1688,
+      "w": 816.5,
+      "wr": 48.4,
+      "lo": 46.0,
+      "hi": 50.8,
+      "lift": -1.6,
+      "label": "熊岛",
+      "icon": "熊",
+      "avg": 211.2
+     },
+     {
+      "n": 397,
+      "w": 189.0,
+      "wr": 47.6,
+      "lo": 42.7,
+      "hi": 52.5,
+      "lift": -2.4,
+      "label": "格陵兰岛",
+      "icon": "格",
+      "avg": 209.1
+     },
+     {
+      "n": 552,
+      "w": 243.5,
+      "wr": 44.1,
+      "lo": 40.0,
+      "hi": 48.3,
+      "lift": -5.9,
+      "label": "科克",
+      "icon": "科",
+      "avg": 207.9
+     },
+     {
+      "n": 715,
+      "w": 313.5,
+      "wr": 43.8,
+      "lo": 40.3,
+      "hi": 47.5,
+      "lift": -6.2,
+      "label": "斯凯岛",
+      "icon": "斯",
+      "avg": 211.5
+     },
+     {
+      "n": 247,
+      "w": 108.0,
+      "wr": 43.7,
+      "lo": 37.7,
+      "hi": 50.0,
+      "lift": -6.3,
+      "label": "利默里克",
+      "icon": "利",
+      "avg": 208.4
+     },
+     {
+      "n": 59,
+      "w": 21.0,
+      "wr": 35.6,
+      "lo": 24.6,
+      "hi": 48.3,
+      "lift": -14.4,
+      "label": "法罗群岛",
+      "icon": "法",
+      "avg": 215.2
+     },
+     {
+      "n": 257,
+      "w": 88.0,
+      "wr": 34.2,
+      "lo": 28.7,
+      "hi": 40.2,
+      "lift": -15.8,
+      "label": "巴芬岛",
+      "icon": "巴",
+      "avg": 199.7
+     },
+     {
+      "n": 163,
+      "w": 54.5,
+      "wr": 33.4,
+      "lo": 26.6,
+      "hi": 41.0,
+      "lift": -16.6,
+      "label": "沃特福德",
+      "icon": "沃",
+      "avg": 202.4
+     },
+     {
+      "n": 130,
+      "w": 38.0,
+      "wr": 29.2,
+      "lo": 22.1,
+      "hi": 37.6,
+      "lift": -20.8,
+      "label": "韦克斯福德",
+      "icon": "韦",
+      "avg": 200.5
+     },
+     {
+      "n": 13,
+      "w": 3.0,
+      "wr": 23.1,
+      "lo": 8.2,
+      "hi": 50.3,
+      "lift": -26.9,
+      "label": "设得兰群岛",
+      "icon": "设",
+      "avg": 194.9
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "bear_island_r": 3.0,
+   "tierra_del_fuego_r": 3.0,
+   "bear_island_n": 2427,
+   "lofoten_r": 1.4,
+   "isle_of_mull_r": 1.0,
+   "lofoten_n": 1722
+  }
+ },
+ "dice": [
+  {
+   "kind": "raid",
+   "zh": "小打劫 (d8)",
+   "icon": "小",
+   "groups": {
+    "win": {
+     "use": 98.1,
+     "avg": 3.28,
+     "succ": 88.3,
+     "acts": 9836
+    },
+    "lose": {
+     "use": 96.3,
+     "avg": 3.1,
+     "succ": 84.5,
+     "acts": 9281
+    }
+   }
+  },
+  {
+   "kind": "pillage",
+   "zh": "大打劫 (d12)",
+   "icon": "大",
+   "groups": {
+    "win": {
+     "use": 93.5,
+     "avg": 2.28,
+     "succ": 90.1,
+     "acts": 6832
+    },
+    "lose": {
+     "use": 92.5,
+     "avg": 2.29,
+     "succ": 87.9,
+     "acts": 6861
+    }
+   }
+  },
+  {
+   "kind": "whaling",
+   "zh": "捕鲸 (d12)",
+   "icon": "鲸",
+   "groups": {
+    "win": {
+     "use": 57.5,
+     "avg": 0.85,
+     "succ": 69.7,
+     "acts": 2543
+    },
+    "lose": {
+     "use": 60.6,
+     "avg": 0.98,
+     "succ": 68.1,
+     "acts": 2945
+    }
+   }
+  },
+  {
+   "kind": "hunting",
+   "zh": "打猎 (d8)",
+   "icon": "猎",
+   "groups": {
+    "win": {
+     "use": 97.4,
+     "avg": 3.11,
+     "succ": 78.7,
+     "acts": 9323
+    },
+    "lose": {
+     "use": 97.9,
+     "avg": 3.62,
+     "succ": 75.8,
+     "acts": 10842
+    }
+   }
+  },
+  {
+   "kind": "fishing",
+   "zh": "捕鱼 (d8)",
+   "icon": "鱼",
+   "groups": {
+    "win": {
+     "use": 89.8,
+     "avg": 1.77,
+     "succ": 80.2,
+     "acts": 5312
+    },
+    "lose": {
+     "use": 88.0,
+     "avg": 1.78,
+     "succ": 77.0,
+     "acts": 5351
+    }
+   }
+  },
+  {
+   "kind": "plunder",
+   "zh": "掠夺 (免骰)",
+   "icon": "掠",
+   "groups": {
+    "win": {
+     "use": 0.4,
+     "avg": 0.0,
+     "succ": 100.0,
+     "acts": 12
+    },
+    "lose": {
+     "use": 0.9,
+     "avg": 0.01,
+     "succ": 100.0,
+     "acts": 30
+    }
+   }
+  }
+ ],
+ "emigration": {
+  "n_win": 2998,
+  "n_lose": 2998,
+  "groups": [
+   {
+    "title": "移民船数分布",
+    "items": [
+     {
+      "label": "0 艘",
+      "icon": "0",
+      "win": 4.8,
+      "lose": 6.9,
+      "win_n": 144,
+      "lose_n": 206
+     },
+     {
+      "label": "1 艘",
+      "icon": "1",
+      "win": 28.4,
+      "lose": 32.4,
+      "win_n": 850,
+      "lose_n": 970
+     },
+     {
+      "label": "2 艘",
+      "icon": "2",
+      "win": 45.2,
+      "lose": 41.0,
+      "win_n": 1354,
+      "lose_n": 1230
+     },
+     {
+      "label": "3 艘",
+      "icon": "3",
+      "win": 18.3,
+      "lose": 16.7,
+      "win_n": 548,
+      "lose_n": 500
+     },
+     {
+      "label": "4 艘",
+      "icon": "4",
+      "win": 3.2,
+      "lose": 2.8,
+      "win_n": 96,
+      "lose_n": 83
+     },
+     {
+      "label": "5+ 艘",
+      "icon": "5+",
+      "win": 0.2,
+      "lose": 0.3,
+      "win_n": 6,
+      "lose_n": 9
+     }
+    ],
+    "foots": [
+     {
+      "label": "人均移民船",
+      "win": 1.87,
+      "lose": 1.77,
+      "unit": "艘"
+     }
+    ]
+   },
+   {
+    "title": "大小移民分布",
+    "items": [
+     {
+      "label": "不移民",
+      "icon": "无",
+      "win": 4.8,
+      "lose": 6.9,
+      "win_n": 144,
+      "lose_n": 206
+     },
+     {
+      "label": "只小移民",
+      "icon": "小",
+      "win": 64.6,
+      "lose": 63.4,
+      "win_n": 1936,
+      "lose_n": 1901
+     },
+     {
+      "label": "只大移民",
+      "icon": "大",
+      "win": 8.5,
+      "lose": 8.4,
+      "win_n": 254,
+      "lose_n": 252
+     },
+     {
+      "label": "大小都用",
+      "icon": "混",
+      "win": 22.1,
+      "lose": 21.3,
+      "win_n": 664,
+      "lose_n": 639
+     }
+    ],
+    "foots": [
+     {
+      "label": "人均大移民",
+      "win": 0.36,
+      "lose": 0.34,
+      "unit": "艘"
+     },
+     {
+      "label": "人均小移民",
+      "win": 1.51,
+      "lose": 1.43,
+      "unit": "艘"
+     }
+    ]
+   }
+  ]
+ },
+ "crown": {
+  "groups": [
+   {
+    "title": "拿到皇冠的对局（2515 局）中持有者的结局分布 · 无人拿皇冠的 533 局无影响（不计入）",
+    "items": [
+     {
+      "n": 2515,
+      "w": 1402,
+      "wr": 55.7,
+      "lo": 53.8,
+      "hi": 57.7,
+      "lift": 5.7,
+      "label": "持有者胜",
+      "icon": "胜",
+      "avg": 219.1,
+      "raw": true
+     },
+     {
+      "n": 2515,
+      "w": 1068,
+      "wr": 42.5,
+      "lo": 40.5,
+      "hi": 44.4,
+      "lift": -7.5,
+      "label": "持有者负",
+      "icon": "负",
+      "avg": 201.8,
+      "raw": true
+     },
+     {
+      "n": 2515,
+      "w": 45,
+      "wr": 1.8,
+      "lo": 1.3,
+      "hi": 2.4,
+      "lift": -48.2,
+      "label": "平局",
+      "icon": "平",
+      "avg": 210.4,
+      "raw": true
+     }
+    ]
+   }
+  ],
+  "holders": 2515,
+  "win": 1402,
+  "lose": 1068,
+  "tie": 45,
+  "win_pct": 55.7,
+  "lose_pct": 42.5,
+  "tie_pct": 1.8,
+  "games_pct": 82.5
+ },
+ "images": {
+  "shetland": {
+   "src": "img/islands/shetland.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "bear_island": {
+   "src": "img/islands/bear_island.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "faroe_islands": {
+   "src": "img/islands/faroe_islands.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "baffin_island": {
+   "src": "img/islands/baffin_island.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "iceland": {
+   "src": "img/islands/iceland.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "labrador": {
+   "src": "img/islands/labrador.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "greenland": {
+   "src": "img/islands/greenland.jpg",
+   "mode": "img",
+   "size": [
+    191,
+    190
+   ]
+  },
+  "newfoundland": {
+   "src": "img/islands/newfoundland.jpg",
+   "mode": "img",
+   "size": [
+    191,
+    190
+   ]
+  },
+  "isle_of_man": {
+   "src": "img/islands/isle_of_man.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "limerick": {
+   "src": "img/islands/limerick.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "isle_of_skye": {
+   "src": "img/islands/isle_of_skye.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "wexford": {
+   "src": "img/islands/wexford.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "outer_hebrides": {
+   "src": "img/islands/outer_hebrides.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "cork": {
+   "src": "img/islands/cork.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "islay": {
+   "src": "img/islands/islay.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "waterford": {
+   "src": "img/islands/waterford.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "lofoten": {
+   "src": "img/islands/lofoten.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "orkney": {
+   "src": "img/islands/orkney.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "tierra_del_fuego": {
+   "src": "img/islands/tierra_del_fuego.jpg",
+   "mode": "img",
+   "size": [
+    190,
+    190
+   ]
+  },
+  "isle_of_mull": {
+   "src": "img/islands/isle_of_mull.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "caithness": {
+   "src": "img/islands/caithness.jpg",
+   "mode": "img",
+   "size": [
+    189,
+    190
+   ]
+  },
+  "lumberjacks_hut": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    80.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "armory": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    80.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "hermits_hut": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    40.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "hunting_lodge": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    60.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "masons_shed": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    0.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "spinnery": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    20.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "barn": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    100.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "cowshed": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    100.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "icehouse": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    60.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "pig_sty": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    40.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "beekeeper": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    100.0,
+    20.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "whaling_hut": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/artisan_sheds.jpg",
+   "mode": "pct",
+   "bgsize": [
+    199.983,
+    599.73
+   ],
+   "bgpos": [
+    0.0,
+    0.0
+   ],
+   "size": [
+    260,
+    102
+   ]
+  },
+  "dice:hunting": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board_norwegians_1_many.jpg",
+   "mode": "px",
+   "pos": [
+    169,
+    356
+   ],
+   "size": [
+    241,
+    138
+   ],
+   "sheetw": 1480
+  },
+  "dice:fishing": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board_norwegians_1_many.jpg",
+   "mode": "px",
+   "pos": [
+    165,
+    488
+   ],
+   "size": [
+    241,
+    172
+   ],
+   "sheetw": 1480
+  },
+  "dice:whaling": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board_norwegians_1_many.jpg",
+   "mode": "px",
+   "pos": [
+    916,
+    356
+   ],
+   "size": [
+    259,
+    302
+   ],
+   "sheetw": 1480
+  },
+  "dice:raid": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board.jpg",
+   "mode": "px",
+   "pos": [
+    176,
+    2024
+   ],
+   "size": [
+    260,
+    162
+   ]
+  },
+  "dice:pillage": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board.jpg",
+   "mode": "px",
+   "pos": [
+    444,
+    2013
+   ],
+   "size": [
+    260,
+    173
+   ]
+  },
+  "dice:plunder": {
+   "src": "https://x.boardgamearena.net/data/themereleases/current/games/feastforodin/251018-1230/img/action_board.jpg",
+   "mode": "px",
+   "pos": [
+    978,
+    2017
+   ],
+   "size": [
+    260,
+    270
+   ]
+  },
+  "card:1A": {
+   "src": "img/cards/1A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:3A": {
+   "src": "img/cards/3A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:5A": {
+   "src": "img/cards/5A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:7A": {
+   "src": "img/cards/7A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:9A": {
+   "src": "img/cards/9A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:10A": {
+   "src": "img/cards/10A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:12A": {
+   "src": "img/cards/12A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:17A": {
+   "src": "img/cards/17A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:20A": {
+   "src": "img/cards/20A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    497
+   ]
+  },
+  "card:22A": {
+   "src": "img/cards/22A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:23A": {
+   "src": "img/cards/23A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:24A": {
+   "src": "img/cards/24A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:27A": {
+   "src": "img/cards/27A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:32A": {
+   "src": "img/cards/32A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:33A": {
+   "src": "img/cards/33A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:35A": {
+   "src": "img/cards/35A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:36A": {
+   "src": "img/cards/36A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:37A": {
+   "src": "img/cards/37A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:38A": {
+   "src": "img/cards/38A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:43A": {
+   "src": "img/cards/43A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:48A": {
+   "src": "img/cards/48A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:50A": {
+   "src": "img/cards/50A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:54A": {
+   "src": "img/cards/54A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:56A": {
+   "src": "img/cards/56A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:58A": {
+   "src": "img/cards/58A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:59A": {
+   "src": "img/cards/59A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    497
+   ]
+  },
+  "card:64A": {
+   "src": "img/cards/64A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:65A": {
+   "src": "img/cards/65A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:66A": {
+   "src": "img/cards/66A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:68A": {
+   "src": "img/cards/68A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:74A": {
+   "src": "img/cards/74A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:76A": {
+   "src": "img/cards/76A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:77A": {
+   "src": "img/cards/77A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:79A": {
+   "src": "img/cards/79A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:83A": {
+   "src": "img/cards/83A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:86A": {
+   "src": "img/cards/86A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:87A": {
+   "src": "img/cards/87A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:94A": {
+   "src": "img/cards/94A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:95A": {
+   "src": "img/cards/95A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:96A": {
+   "src": "img/cards/96A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:98A": {
+   "src": "img/cards/98A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:99A": {
+   "src": "img/cards/99A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:117A": {
+   "src": "img/cards/117A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:122A": {
+   "src": "img/cards/122A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:126A": {
+   "src": "img/cards/126A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:128A": {
+   "src": "img/cards/128A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:134A": {
+   "src": "img/cards/134A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:135A": {
+   "src": "img/cards/135A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:140A": {
+   "src": "img/cards/140A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:147A": {
+   "src": "img/cards/147A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:149A": {
+   "src": "img/cards/149A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:152A": {
+   "src": "img/cards/152A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:158A": {
+   "src": "img/cards/158A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:164A": {
+   "src": "img/cards/164A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:165A": {
+   "src": "img/cards/165A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:171A": {
+   "src": "img/cards/171A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:186A": {
+   "src": "img/cards/186A.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:6B": {
+   "src": "img/cards/6B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:13B": {
+   "src": "img/cards/13B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:25B": {
+   "src": "img/cards/25B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:28B": {
+   "src": "img/cards/28B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    485
+   ]
+  },
+  "card:29B": {
+   "src": "img/cards/29B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:30B": {
+   "src": "img/cards/30B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:40B": {
+   "src": "img/cards/40B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:44B": {
+   "src": "img/cards/44B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:46B": {
+   "src": "img/cards/46B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:51B": {
+   "src": "img/cards/51B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:70B": {
+   "src": "img/cards/70B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:72B": {
+   "src": "img/cards/72B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:78B": {
+   "src": "img/cards/78B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:80B": {
+   "src": "img/cards/80B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:82B": {
+   "src": "img/cards/82B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:84B": {
+   "src": "img/cards/84B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:97B": {
+   "src": "img/cards/97B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:101B": {
+   "src": "img/cards/101B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:102B": {
+   "src": "img/cards/102B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:105B": {
+   "src": "img/cards/105B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:106B": {
+   "src": "img/cards/106B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:107B": {
+   "src": "img/cards/107B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:109B": {
+   "src": "img/cards/109B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:121B": {
+   "src": "img/cards/121B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:124B": {
+   "src": "img/cards/124B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:133B": {
+   "src": "img/cards/133B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:142B": {
+   "src": "img/cards/142B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:143B": {
+   "src": "img/cards/143B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:144B": {
+   "src": "img/cards/144B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:156B": {
+   "src": "img/cards/156B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:159B": {
+   "src": "img/cards/159B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:161B": {
+   "src": "img/cards/161B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    493
+   ]
+  },
+  "card:166B": {
+   "src": "img/cards/166B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:167B": {
+   "src": "img/cards/167B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:173B": {
+   "src": "img/cards/173B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:175B": {
+   "src": "img/cards/175B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:176B": {
+   "src": "img/cards/176B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    486
+   ]
+  },
+  "card:177B": {
+   "src": "img/cards/177B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    490
+   ]
+  },
+  "card:178B": {
+   "src": "img/cards/178B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:179B": {
+   "src": "img/cards/179B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:185B": {
+   "src": "img/cards/185B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:187B": {
+   "src": "img/cards/187B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:189B": {
+   "src": "img/cards/189B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:190B": {
+   "src": "img/cards/190B.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:2C": {
+   "src": "img/cards/2C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:14C": {
+   "src": "img/cards/14C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:15C": {
+   "src": "img/cards/15C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:16C": {
+   "src": "img/cards/16C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:18C": {
+   "src": "img/cards/18C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:19C": {
+   "src": "img/cards/19C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:31C": {
+   "src": "img/cards/31C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:39C": {
+   "src": "img/cards/39C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:45C": {
+   "src": "img/cards/45C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:49C": {
+   "src": "img/cards/49C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:55C": {
+   "src": "img/cards/55C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:60C": {
+   "src": "img/cards/60C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:61C": {
+   "src": "img/cards/61C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    486
+   ]
+  },
+  "card:63C": {
+   "src": "img/cards/63C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:67C": {
+   "src": "img/cards/67C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:71C": {
+   "src": "img/cards/71C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:73C": {
+   "src": "img/cards/73C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:75C": {
+   "src": "img/cards/75C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:81C": {
+   "src": "img/cards/81C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:85C": {
+   "src": "img/cards/85C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:88C": {
+   "src": "img/cards/88C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:90C": {
+   "src": "img/cards/90C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:92C": {
+   "src": "img/cards/92C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:93C": {
+   "src": "img/cards/93C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:103C": {
+   "src": "img/cards/103C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:110C": {
+   "src": "img/cards/110C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:111C": {
+   "src": "img/cards/111C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:114C": {
+   "src": "img/cards/114C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:123C": {
+   "src": "img/cards/123C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    493
+   ]
+  },
+  "card:130C": {
+   "src": "img/cards/130C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:139C": {
+   "src": "img/cards/139C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:146C": {
+   "src": "img/cards/146C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:148C": {
+   "src": "img/cards/148C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:157C": {
+   "src": "img/cards/157C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:162C": {
+   "src": "img/cards/162C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    505
+   ]
+  },
+  "card:168C": {
+   "src": "img/cards/168C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    505
+   ]
+  },
+  "card:169C": {
+   "src": "img/cards/169C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    505
+   ]
+  },
+  "card:172C": {
+   "src": "img/cards/172C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    498
+   ]
+  },
+  "card:180C": {
+   "src": "img/cards/180C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    505
+   ]
+  },
+  "card:181C": {
+   "src": "img/cards/181C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    497
+   ]
+  },
+  "card:182C": {
+   "src": "img/cards/182C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:183C": {
+   "src": "img/cards/183C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:184C": {
+   "src": "img/cards/184C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:188C": {
+   "src": "img/cards/188C.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:8a": {
+   "src": "img/cards/8a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    486
+   ]
+  },
+  "card:34a": {
+   "src": "img/cards/34a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:41a": {
+   "src": "img/cards/41a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:47a": {
+   "src": "img/cards/47a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:52a": {
+   "src": "img/cards/52a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:89a": {
+   "src": "img/cards/89a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:113a": {
+   "src": "img/cards/113a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:137a": {
+   "src": "img/cards/137a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:145a": {
+   "src": "img/cards/145a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:153a": {
+   "src": "img/cards/153a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:154a": {
+   "src": "img/cards/154a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:160a": {
+   "src": "img/cards/160a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:163a": {
+   "src": "img/cards/163a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:170a": {
+   "src": "img/cards/170a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:174a": {
+   "src": "img/cards/174a.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    488
+   ]
+  },
+  "card:21b": {
+   "src": "img/cards/21b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:42b": {
+   "src": "img/cards/42b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    490
+   ]
+  },
+  "card:53b": {
+   "src": "img/cards/53b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    497
+   ]
+  },
+  "card:57b": {
+   "src": "img/cards/57b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:62b": {
+   "src": "img/cards/62b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:100b": {
+   "src": "img/cards/100b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:104b": {
+   "src": "img/cards/104b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:112b": {
+   "src": "img/cards/112b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:115b": {
+   "src": "img/cards/115b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:119b": {
+   "src": "img/cards/119b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:120b": {
+   "src": "img/cards/120b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:127b": {
+   "src": "img/cards/127b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:129b": {
+   "src": "img/cards/129b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:132b": {
+   "src": "img/cards/132b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:155b": {
+   "src": "img/cards/155b.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:4c": {
+   "src": "img/cards/4c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:11c": {
+   "src": "img/cards/11c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    489
+   ]
+  },
+  "card:26c": {
+   "src": "img/cards/26c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:69c": {
+   "src": "img/cards/69c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:91c": {
+   "src": "img/cards/91c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:108c": {
+   "src": "img/cards/108c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:116c": {
+   "src": "img/cards/116c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:118c": {
+   "src": "img/cards/118c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:125c": {
+   "src": "img/cards/125c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    492
+   ]
+  },
+  "card:131c": {
+   "src": "img/cards/131c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  },
+  "card:136c": {
+   "src": "img/cards/136c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:138c": {
+   "src": "img/cards/138c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    491
+   ]
+  },
+  "card:141c": {
+   "src": "img/cards/141c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:150c": {
+   "src": "img/cards/150c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    495
+   ]
+  },
+  "card:151c": {
+   "src": "img/cards/151c.jpg",
+   "mode": "img",
+   "size": [
+    300,
+    494
+   ]
+  }
+ }
+};
+
+const META = DATA.meta;
+document.getElementById("hero-meta").innerHTML =
+  `<span>版本 <b>v2</b></span>`
+  + `<span><b>${META.players}</b> 名玩家</span>`
+  + `<span><b>${META.games.toLocaleString()}</b> 次对局</span>`
+  + `<span>${META.date_range}</span>`;
+const GRADE_CLASS = {"S":"g-S","A":"g-A","B":"g-B","C":"g-C","数据不足":"g-na"};
+const ICON_BG = ["#c98f3d","#4f86c6","#5f9e8f","#9a6fb0","#b0705f","#6f8fc0",
+                 "#a8934f","#5fa0b0","#b06f8f","#7a9e5f"];
+
+/* 胜率视图统一固定 30-70% 尺度（出界截断到边缘） */
+function domainOf(items){ return [30,70]; }
+const X = (v,d)=>{
+  const x = (v-d[0])/(d[1]-d[0])*100;
+  return Math.max(0, Math.min(100, x));
+};
+function ticksOf(d){
+  const t=[];
+  for(let v=Math.ceil(d[0]/10)*10; v<=d[1]; v+=10) t.push(v);
+  if(d[0]<=50 && 50<=d[1] && !t.includes(50)) t.push(50);
+  return [...new Set(t)].sort((a,b)=>a-b);
+}
+
+function sigOf(it){ return it.n>=10 && (it.lo>50 || it.hi<50); }
+
+const rowsEl = document.getElementById("rows");
+const scaleEl = document.getElementById("scale");
+const tip = document.getElementById("tip");
+
+/* 每个视图顶部的口径说明（全部视图共用同一语料 / Wilson CI / 相关非因果口径） */
+function viewNote(view){
+  const base = `口径：<b>${META.games}</b> 局 / <b>${META.samples}</b> 玩家样本 · `;
+  const tail = ` · <b>相关非因果</b>`;
+  switch(view){
+    case "islands": return base + `样本 = 本局拿过该岛的玩家 · 角标 = S/A/B/C 分级 · 出场 ≥ <b>${minN.islands}</b>（滑块可调）` + tail;
+    case "pairs": return base + `共现 <b>n≥30</b> 的岛对按组合胜率降序 · <b>组合 lift = 组合胜率 − 两岛单拿（边缘）胜率均值</b> · 悬停行查看单拿胜率明细` + tail;
+    case "sheds": return base + `R1-4 建造口径（R5+ 建造不计入）· 出场 ≥ <b>${minN.sheds}</b>（滑块可调）` + tail;
+    case "cards": return base + `出场次数 ≥ <b>${minN.cards}</b>（上方滑块可调）· 悬停行查看卡号/分值/效果摘要` + tail;
+    case "dice": return base + `胜者 vs 败者对比（胜 <b>${META.dice_win}</b> 人 / 负 <b>${META.dice_lose}</b> 人，平局 ${META.dice_tie} 人未计入）· 条形 = <b>掷骰成功率</b>（<span style="color:var(--gold)">金=胜组</span> / <span style="color:var(--blue)">蓝=负组</span>）· 小字 = 使用率与人均次数` + tail;
+    case "emigration": {
+      const e = DATA.emigration;
+      return base + `赢家画像：胜者 vs 败者双饼图（胜 <b>${e.n_win}</b> 人 / 负 <b>${e.n_lose}</b> 人，平局未计入）· 扇区 = 占本组比例，图例两饼共用色序 · 移民判定 = 纯银币支付且金额 = 轮数（大移民 = 同一行动内打出职业卡；减费卡 R4+ 认 金额=轮数−1）` + tail;
+    }
+    case "crown": {
+      const c = DATA.crown;
+      return base + `皇冠判定 = gain_items / exchange 拿取「大不列颠皇冠 / 英格兰王冠」（皇冠全局仅一块，主要经 d12 大打劫获得）· <b>${c.games_pct}%</b> 的局有人拿到皇冠（${c.holders} 局）· 持有者：胜 <b>${c.win_pct}%</b> / 负 ${c.lose_pct}% / 平 ${c.tie_pct}% · 无人拿到的局无影响不计入` + tail;
+    }
+    case "duel": {
+      const u = DATA.duel.meta;
+      return base + `对立局分析：熊岛 vs 火地岛（${u.bear_island_n} 局，平均拿取轮 R${u.bear_island_r} / R${u.tierra_del_fuego_r}）· 罗弗敦群岛 vs 马尔岛（${u.lofoten_n} 局，R${u.lofoten_r} / R${u.isle_of_mull_r}）· 各组含「第三岛归谁的影响」（拿岛方胜率，n≥10）` + tail;
+    }
+  }
+  return "";
+}
+
+function renderScale(d){
+  scaleEl.innerHTML = ticksOf(d).map(v=>{
+    const cls = v===50 ? "scale-tick mid" : "scale-tick";
+    return `<span class="${cls}" style="left:${X(v,d)}%">${v}%</span>`;
+  }).join("");
+}
+
+function gridHtml(d){
+  let h = ticksOf(d).filter(v=>v!==50)
+    .map(v=>`<div class="gridline" style="left:${X(v,d)}%"></div>`).join("");
+  if(d[0]<=50 && 50<=d[1])
+    h += `<div class="midline" style="left:${X(50,d)}%"></div>`;
+  return h;
+}
+
+function barHtml(it,d){
+  if(it.n===0) return `<span style="color:var(--faint);font-size:12px">无样本</span>`;
+  const x50=X(50,d), xw=X(it.wr,d);
+  const left=Math.min(x50,xw), width=Math.abs(xw-x50);
+  const side = it.wr>=50 ? "pos":"neg";
+  const clo=X(it.lo,d), chi=X(it.hi,d);
+  return gridHtml(d)
+    + `<div class="bar ${side}" style="left:${left}%;width:${Math.max(width,0.4)}%"></div>`
+    + `<div class="ci" style="left:${clo}%;width:${Math.max(chi-clo,0.6)}%"></div>`
+    + `<div class="dot" style="left:${xw}%"></div>`;
+}
+
+function fmtW(w){ const v = Math.round(w*10)/10; return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+function valHtml(it, extra){
+  if(it.n===0) return `<div class="val"><div class="pct" style="color:var(--faint)">—</div>`
+    + `<div class="n">0 / 0 场</div></div>`;
+  const side = it.wr>=50 ? "pos":"neg";
+  const w = it.w!=null ? it.w : Math.round(it.wr*it.n)/100;
+  let more = "";
+  if(it.pick!=null)
+    more += `<div class="n" style="color:#e78ac3">${it.pick.toFixed(1)}% / ${(100-it.pick).toFixed(1)}%</div>`;
+  if(it.countbar!=null)
+    more += `<div class="nbar" title="共现 ${it.n} 次"><div style="width:${it.countbar}%"></div></div>`;
+  return `<div class="val"><div class="pct ${side}">${it.wr.toFixed(1)}% <span class="frac">${fmtW(w)}/${it.n}</span></div>`
+    + `${more}</div>`;
+}
+
+function badges(it){
+  let b="";
+  if(it.n<10) b+=`<span class="badge low">数据不足</span>`;
+  else if(sigOf(it)) b+=`<span class="badge sig">显著</span>`;
+  return b;
+}
+
+/* ---------- 排名式视图（岛屿 / 手工工棚 / 职业卡 / 岛屿组合） ---------- */
+const FILTER_VIEWS = {"cards":10, "islands":0, "sheds":0, "pairs":30};
+const minN = {...FILTER_VIEWS};
+DATA.pairs.forEach((it,i)=>{ it._idx = i; });
+function pairSwapHtml(it, cls){
+  const sa = (DATA.images||{})[it.a], sb = (DATA.images||{})[it.b];
+  if(sa && sb && sa.mode==="img" && sb.mode==="img")
+    return `<div class="pair-swap${cls||""}"><img class="sa" src="${imgSrc(sa.src)}" alt=""><img class="sb" src="${imgSrc(sb.src)}" alt=""></div>`;
+  return null;
+}
+function renderRank(view){
+  let items = DATA[view];
+  if(view in FILTER_VIEWS) items = items.filter(it=>it.n>=minN[view]);
+  // 显著优先排序：①显著正(CI>50) → ②非显著 → ③显著负(CI<50)，组内胜率降序
+  const grp = it => it.lo>50 ? 0 : (it.hi<50 ? 2 : 1);
+  items = [...items].sort((a,b)=> grp(a)-grp(b) || b.wr-a.wr);
+  const d = domainOf(items);
+  renderScale(d);
+  let html="";
+  items.forEach((it,i)=>{
+    const dim = it.n<10 ? " dim":"";
+    let iconTxt, iconBg, corner="", iconHtml=null;
+    if(view==="cards"){ iconTxt = it.no||"?"; iconBg = ICON_BG[i%ICON_BG.length]; }
+    else if(view==="pairs"){ iconTxt = it.icon; iconBg = ICON_BG[i%ICON_BG.length];
+      iconHtml = pairSwapHtml(it); }
+    else{
+      iconTxt = it.zh.charAt(0);
+      iconBg = view==="islands"
+        ? ({"S":"#d4a017","A":"#3fa97a","B":"#4f86c6","C":"#7a8699"}[it.grade]||"#5b7089")
+        : ICON_BG[i%ICON_BG.length];
+      if(view==="islands")
+        corner = `<span class="corner ${GRADE_CLASS[it.grade]||"g-na"}">${it.grade==="数据不足"?"–":it.grade}</span>`;
+    }
+    const small = (view==="pairs") ? " small" : "";
+    let sub="";
+    if(view==="islands") sub=`出场 ${it.n} 次 · 场均 ${it.avg} 分`;
+    if(view==="sheds") sub=`出场 ${it.n} 次 · 场均 ${it.avg} 分（R1-4 建造口径）`;
+    if(view==="pairs"){
+      const lp = it.pair_lift>=0;
+      sub=`<span class="badge ${lp?"lift-pos":"lift-neg"}">组合 lift ${lp?"+":""}${it.pair_lift.toFixed(1)}pp</span>`
+        + ` 共现 ${it.n} 次`;
+    }
+    if(view==="cards"){
+      const lp = it.lift>=0;
+      sub=`<span class="badge ${lp?"lift-pos":"lift-neg"}">lift ${lp?"+":""}${it.lift.toFixed(1)}pp</span>`
+        + ` 出场 ${it.n} 次 · 场均 ${it.avg} 分`;
+    }
+    const tipAttr = view==="cards" ? ` data-card="${it._idx}"`
+                  : view==="pairs" ? ` data-pair="${it._idx}"`
+                  : view==="islands" ? ` data-isl="${it._idx}"`
+                  : view==="sheds" ? ` data-shed="${it._idx}"` : "";
+    const iconCell = iconHtml
+      ? iconHtml
+      : `<div class="icon${small}" style="background:${iconBg}">${iconTxt}${corner}</div>`;
+    html += `<div class="row${dim}"${tipAttr}>
+      <div class="rank">${i+1}</div>
+      ${iconCell}
+      <div class="name-col"><div class="name">${it.zh}${badges(it)}</div>
+        <div class="sub">${sub}</div></div>
+      <div class="track">${barHtml(it,d)}</div>
+      ${valHtml(it)}
+    </div>`;
+  });
+  rowsEl.innerHTML = html;
+  if(view==="cards") bindCardTips();
+  if(view==="pairs") bindPairTips();
+  if(view==="islands") bindIslTips();
+  if(view==="sheds") bindShedTips();
+}
+
+/* ---------- 分桶组视图（皇冠） ---------- */
+function renderGroups(view){
+  const groups = DATA[view].groups;
+  const all = groups.flatMap(g=>g.items);
+  const d = domainOf(all);
+  renderScale(d);
+  let html="";
+  groups.forEach(g=>{
+    html += `<div class="group-title">${g.title}</div>`;
+    g.items.forEach((it,i)=>{
+      const dim = it.n<10 ? " dim":"";
+      const small = (it.icon||"").length>1 ? " small" : "";
+      const lp = it.lift>=0;
+      const sub = it.n===0 ? "无样本"
+        : `<span class="badge ${lp?"lift-pos":"lift-neg"}">lift ${lp?"+":""}${it.lift.toFixed(1)}pp</span>`
+        + ` n=${it.n} · 场均 ${it.avg} 分`;
+      html += `<div class="row${dim}">
+        <div class="rank">${i+1}</div>
+        <div class="icon${small}" style="background:${ICON_BG[(i+2)%ICON_BG.length]}">${it.icon}</div>
+        <div class="name-col"><div class="name">${it.label}${badges(it)}</div>
+          <div class="sub">${sub}</div></div>
+        <div class="track">${barHtml(it,d)}</div>
+        ${valHtml(it)}
+      </div>`;
+    });
+  });
+  rowsEl.innerHTML = html;
+}
+
+/* ---------- 骰子行动：胜者 vs 败者对比 ---------- */
+function renderDice(){
+  const items = DATA.dice;
+  const rates = [];
+  items.forEach(it=>{ for(const g of ["win","lose"]){
+    const s = it.groups[g].succ; if(s!=null) rates.push(s); }});
+  let lo = Math.min(...rates), hi = Math.max(...rates);
+  lo = Math.max(0, Math.floor((lo-2)/5)*5);
+  hi = Math.min(100, Math.ceil((hi+2)/5)*5);
+  const d = [lo,hi];
+  renderScale(d);
+  let html="";
+  items.forEach((it,i)=>{
+    const w = it.groups.win, l = it.groups.lose;
+    let bars = gridHtml(d);
+    for(const [g,gr] of [["win",w],["lose",l]]){
+      if(gr.succ==null){
+        bars += `<span class="dlab ${g}" style="left:2px">${g==="win"?"胜":"负"} —（n=${gr.acts} 次出手）</span>`;
+        continue;
+      }
+      const xw = X(gr.succ,d);
+      bars += `<div class="dbar ${g}" style="width:${xw}%"></div>`
+            + `<span class="dlab ${g}" style="left:calc(${xw}% + 5px)">${g==="win"?"胜":"负"} ${gr.succ.toFixed(1)}%</span>`;
+    }
+    const val = `<div class="val"><div class="cmp"><span class="w">胜 ${w.succ==null?"—":w.succ.toFixed(1)+"%"}</span><br><span class="l">负 ${l.succ==null?"—":l.succ.toFixed(1)+"%"}</span></div>`
+      + `<div class="n">成功率</div></div>`;
+    const sub = `使用率 <span style="color:var(--gold)">胜 ${w.use}%</span> / <span style="color:var(--blue)">负 ${l.use}%</span>`
+      + ` · 人均 <span style="color:var(--gold)">胜 ${w.avg}</span> / <span style="color:var(--blue)">负 ${l.avg}</span> 次`;
+    html += `<div class="row" data-dice="${i}">
+      <div class="rank">${i+1}</div>
+      <div class="icon" style="background:${ICON_BG[i%ICON_BG.length]}">${it.icon}</div>
+      <div class="name-col"><div class="name">${it.zh}</div>
+        <div class="sub">${sub}</div></div>
+      <div class="track">${bars}</div>
+      ${val}
+    </div>`;
+  });
+  rowsEl.innerHTML = html;
+  bindDiceTips();
+}
+
+/* ---------- 移民：赢家画像（胜/负 双饼图 + 对照表） ---------- */
+const PIE_COLORS = ["#e8b04b","#5da9e9","#4fd1a5","#e78ac3","#ff8a5c","#9ab8ff",
+                    "#d4d95f","#5fd4d4"];
+function pieSvg(items, key){
+  const size=250, cx=size/2, cy=size/2, r=size/2-34;
+  let angle=-Math.PI/2, parts="";
+  const n = items.reduce((s,it)=>s+it[key+"_n"],0);
+  items.forEach((it,i)=>{
+    const cnt = it[key+"_n"];
+    if(cnt<=0) return;
+    const frac = cnt/n;
+    const a2 = angle + frac*2*Math.PI;
+    const large = frac>0.5 ? 1 : 0;
+    const x1=cx+r*Math.cos(angle), y1=cy+r*Math.sin(angle);
+    const x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    const col = PIE_COLORS[i%PIE_COLORS.length];
+    parts += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" stroke="#0d1b2e" stroke-width="2"/>`;
+    const mid=(angle+a2)/2;
+    if(frac>=0.07){
+      // 大扇区：内标签
+      const lr=r*0.62, lx=cx+lr*Math.cos(mid), ly=cy+lr*Math.sin(mid);
+      parts += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#0d1b2e" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="middle">${(frac*100).toFixed(1)}%</text>`;
+    } else if(frac>=0.01){
+      // 小扇区（1%~7%）：外向引线标签
+      const lr1=r+2, lr2=r+18;
+      const lx1=cx+lr1*Math.cos(mid), ly1=cy+lr1*Math.sin(mid);
+      const lx2=cx+lr2*Math.cos(mid), ly2=cy+lr2*Math.sin(mid);
+      const side = Math.cos(mid)>=0 ? 1 : -1;
+      const lx3=lx2+side*10;
+      parts += `<polyline points="${lx1.toFixed(1)},${ly1.toFixed(1)} ${lx2.toFixed(1)},${ly2.toFixed(1)} ${lx3.toFixed(1)},${ly2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.5"/>`
+        + `<text x="${(lx3+side*4).toFixed(1)}" y="${(ly2+4).toFixed(1)}" fill="${col}" font-size="12" font-weight="700" text-anchor="${side>0?"start":"end"}">${(frac*100).toFixed(1)}%</text>`;
+    }
+    angle=a2;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${parts}</svg>`;
+}
+function renderEmigration(){
+  scaleEl.innerHTML="";
+  const groups = DATA.emigration.groups;
+  let html="";
+  groups.forEach(g=>{
+    html += `<div class="group-title">${g.title}</div>`;
+    html += `<div class="pie-wrap">`;
+    for(const [gr,grZh,cls] of [["win","胜组","gold"],["lose","负组","blue"]]){
+      const np = gr==="win" ? DATA.emigration.n_win : DATA.emigration.n_lose;
+      html += `<div class="pie-box">
+        <div class="pie-cap" style="color:var(--${cls})">${grZh}（n=${np}）</div>
+        ${pieSvg(g.items, gr)}
+      </div>`;
+    }
+    // 对照表
+    html += `<div class="pie-table"><table>
+      <tr><th></th><th style="color:var(--gold)">胜组</th><th style="color:var(--blue)">负组</th><th>Δ（胜−负）</th></tr>`;
+    g.items.forEach((it,i)=>{
+      const delta = it.win - it.lose;
+      const dCls = delta>=0 ? "lift-pos" : "lift-neg";
+      html += `<tr>
+        <td><span class="sw" style="background:${PIE_COLORS[i%PIE_COLORS.length]};width:11px;height:11px;border-radius:2px"></span> ${it.label}</td>
+        <td><b>${it.win.toFixed(1)}%</b> <span class="pt-n">(${it.win_n})</span></td>
+        <td><b>${it.lose.toFixed(1)}%</b> <span class="pt-n">(${it.lose_n})</span></td>
+        <td><span class="badge ${dCls}">${delta>=0?"+":""}${delta.toFixed(1)}pp</span></td>
+      </tr>`;
+    });
+    html += `</table></div></div>`;
+    if(g.foots && g.foots.length){
+      const parts = g.foots.map(f=>`${f.label} <b><span style="color:var(--gold)">胜 ${f.win.toFixed(2)}</span> / <span style="color:var(--blue)">负 ${f.lose.toFixed(2)}</span></b> ${f.unit}`);
+      html += `<div class="group-foot">${parts.join(" · ")}</div>`;
+    }
+  });
+  rowsEl.innerHTML = html;
+}
+
+function render(view){
+  renderHero(view);
+  const showFilter = view in FILTER_VIEWS;
+  document.getElementById("cardfilter").style.display = showFilter ? "" : "none";
+  if(showFilter){
+    const s = document.getElementById("cardmin");
+    s.value = minN[view];
+    s.max = Math.max(...DATA[view].map(it=>it.n), 10);
+    document.getElementById("cardminval").textContent = minN[view];
+    document.getElementById("cardcnt").textContent =
+      DATA[view].filter(it=>it.n>=minN[view]).length + " / " + DATA[view].length;
+  }
+  if(view==="dice") return renderDice();
+  if(view==="emigration") return renderEmigration();
+  if(view==="crown") return renderCrown();
+  if(view==="duel") return renderGroups(view);
+  return renderRank(view);
+}
+
+/* ---------- tooltip 共用定位 ---------- */
+function followTip(rowEl){
+  rowEl.addEventListener("mousemove",e=>{
+    const w=tip.offsetWidth,h=tip.offsetHeight;
+    let x=e.clientX+18,y=e.clientY+14;
+    if(x+w>innerWidth-12) x=e.clientX-w-14;
+    if(y+h>innerHeight-12) y=Math.max(8,innerHeight-h-12);
+    tip.style.left=x+"px"; tip.style.top=y+"px";
+  });
+  rowEl.addEventListener("mouseleave",()=>{ tip.style.display="none"; });
+}
+
+/* ---------- 悬停实图（DATA.images：id → 图像规格，缺映射则降级为纯文字） ----------
+   三种模式：
+   img — 直接 <img>（自托管扫图，相对路径）
+   pct — 雪碧图，background-size/position 用百分比（BGA 原生写法，元素整体缩放）
+   px  — 雪碧图，background-position 用固定像素（可选 background-size 缩放宽度） */
+/* 本地 file:// 打开时，自托管图片改指 ../gh-pages/ 前缀（线上位于根目录无需前缀） */
+const IMG_PREFIX = location.protocol === "file:" ? "../gh-pages/" : "";
+function imgSrc(src){ return src.startsWith("img/") ? IMG_PREFIX + src : src; }
+
+function imgHtml(id){
+  const s = (DATA.images||{})[id];
+  if(!s) return "";
+  if(s.mode==="img"){
+    return `<div class="img-frame"><img src="${imgSrc(s.src)}"`
+      + ` style="width:${s.size[0]}px;height:${s.size[1]}px" alt="" loading="lazy"></div>`;
+  }
+  if(s.mode==="pct"){
+    return `<div class="img-frame" style="width:${s.size[0]}px;height:${s.size[1]}px;`
+      + `background-image:url('${s.src}');`
+      + `background-size:${s.bgsize[0]}% ${s.bgsize[1]}%;`
+      + `background-position:${s.bgpos[0]}% ${s.bgpos[1]}%"></div>`;
+  }
+  if(s.mode==="px"){
+    const bs = s.sheetw ? `background-size:${s.sheetw}px auto;` : "";
+    return `<div class="img-frame" style="width:${s.size[0]}px;height:${s.size[1]}px;`
+      + `background-image:url('${s.src}');${bs}`
+      + `background-position:-${s.pos[0]}px -${s.pos[1]}px"></div>`;
+  }
+  return "";
+}
+function imgBlock(ids){
+  const parts = (ids||[]).map(imgHtml).filter(Boolean);
+  return parts.length ? `<div class="t-img">${parts.join("")}</div>` : "";
+}
+
+/* ---------- 英雄榜横幅 ---------- */
+const HERO_TITLES = {"islands":"岛屿胜率榜","pairs":"组合胜率榜","sheds":"工棚胜率榜",
+  "cards":"职业卡胜率榜","dice":"骰子行动榜","emigration":"移民画像",
+  "crown":"皇冠榜","duel":"强势岛屿的争夺"};
+function podiumImg(id){
+  const s = (DATA.images||{})[id];
+  if(!s) return null;
+  if(s.mode==="img") return `<img class="podium-img" src="${imgSrc(s.src)}" alt="">`;
+  // 雪碧图：切片参数原样，外层 transform 缩放到 120px 高并居中
+  const k = 120 / s.size[1];
+  let spec;
+  if(s.mode==="pct")
+    spec = `background-size:${s.bgsize[0]}% ${s.bgsize[1]}%;`
+         + `background-position:${s.bgpos[0]}% ${s.bgpos[1]}%;`;
+  else {
+    const bs = s.sheetw ? `background-size:${s.sheetw}px auto;` : "";
+    spec = `${bs}background-position:-${s.pos[0]}px -${s.pos[1]}px;`;
+  }
+  return `<div class="podium-img" style="overflow:hidden;position:relative">`
+    + `<div style="width:${s.size[0]}px;height:${s.size[1]}px;`
+    + `background-image:url('${imgSrc(s.src)}');${spec}`
+    + `position:absolute;left:50%;top:0;`
+    + `transform:translateX(-50%) scale(${k.toFixed(3)});`
+    + `transform-origin:top center"></div></div>`;
+}
+function renderHero(view){
+  document.getElementById("hero-title").textContent = HERO_TITLES[view]||"胜率榜";
+  const pod = document.getElementById("hero-podium");
+  pod.innerHTML = "";
+  if(!(view in FILTER_VIEWS) && view!=="pairs") return;
+  const grp = it => it.lo>50 ? 0 : (it.hi<50 ? 2 : 1);
+  const items = DATA[view].filter(it=>it.n>=10)
+    .sort((a,b)=> grp(a)-grp(b) || b.wr-a.wr).slice(0,3);
+  items.forEach((it,i)=>{
+    let imgHtml_;
+    if(view==="islands") imgHtml_ = podiumImg(it.id);
+    else if(view==="sheds") imgHtml_ = podiumImg(it.id);
+    else if(view==="pairs") imgHtml_ = pairSwapHtml(it, " big") || podiumImg(it.a);
+    else if(view==="cards" && it.no)
+      imgHtml_ = podiumImg("card:"+it.no)
+        ?.replace('class="podium-img"','class="podium-img contain"');
+    const w = it.w!=null ? it.w : Math.round(it.wr*it.n)/100;
+    pod.innerHTML += `<div class="podium-card${i===0?" first":""}">
+      <div class="podium-rank">${i+1}</div>
+      ${imgHtml_ || `<div class="podium-icon">${it.icon||it.no||it.zh?.[0]||"?"}</div>`}
+      <div class="podium-name">${it.zh||it.label}</div>
+      <div class="podium-wr">${it.wr.toFixed(1)}<span class="pc">%</span></div>
+      <div class="podium-frac">${fmtW(w)} 胜 / ${it.n} 场</div>
+    </div>`;
+  });
+}
+
+/* ---------- 导出长图（SVG foreignObject 序列化，零依赖） ---------- */
+function exportLong(){
+  const title = document.getElementById("hero-title").textContent;
+  const styles = Array.from(document.querySelectorAll("style"))
+    .map(s=>s.textContent).join("\n");
+  const rowsClone = rowsEl.cloneNode(true);
+  const w = Math.max(rowsEl.scrollWidth+56, 1200);
+  const inner = `<div xmlns="http://www.w3.org/1999/xhtml" style="background:#0d1b2e;padding:24px 28px;width:${w-56}px;font-family:'Microsoft YaHei','PingFang SC',sans-serif">`
+    + `<style>${styles}</style>`
+    + `<div style="color:#c98f3d;font-size:26px;font-weight:800;letter-spacing:3px;margin-bottom:6px">${title}</div>`
+    + `<div style="color:#8ea3bd;font-size:13px;margin-bottom:16px">${META.players} 名玩家 · ${META.games} 局 · ${META.date_range} · men12made.github.io/affo-dashboard</div>`
+    + `${rowsClone.outerHTML}</div>`;
+  const estH = rowsEl.scrollHeight + 120;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${estH}">`
+    + `<foreignObject width="100%" height="100%">${inner}</foreignObject></svg>`;
+  const img = new Image();
+  img.onload = ()=>{
+    const c = document.createElement("canvas");
+    c.width = w*2; c.height = estH*2;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0d1b2e";
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.scale(2,2);
+    ctx.drawImage(img,0,0);
+    const a = document.createElement("a");
+    a.download = `${title}.png`;
+    a.href = c.toDataURL("image/png");
+    a.click();
+  };
+  img.onerror = ()=>alert("导出失败：当前浏览器不支持此导出方式");
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+document.getElementById("btn-export").addEventListener("click", exportLong);
+
+/* ---------- 皇冠：持有者结局饼图 + lift 表（互斥事件） ---------- */
+function renderCrown(){
+  scaleEl.innerHTML="";
+  const c = DATA.crown;
+  const tieBase = META.ties / META.games * 100;   // 全局平局率
+  const n = c.holders;
+  const items = [
+    {label:"持有者胜", n:c.win, lift:c.win/n*100-50},
+    {label:"持有者负", n:c.lose, lift:c.lose/n*100-50},
+    {label:"平局", n:c.tie, lift:c.tie/n*100-tieBase},
+  ];
+  const colors = ["#e8b04b","#5da9e9","#7a8699"];
+  let parts="";
+  const size=280, cx=size/2, cy=size/2, r=size/2-34;
+  let angle=-Math.PI/2;
+  items.forEach((it,i)=>{
+    const frac = it.n/n;
+    const a2 = angle + frac*2*Math.PI;
+    const large = frac>0.5 ? 1 : 0;
+    const x1=cx+r*Math.cos(angle), y1=cy+r*Math.sin(angle);
+    const x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    parts += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${colors[i]}" stroke="#0d1b2e" stroke-width="2"/>`;
+    if(frac>=0.05){
+      const mid=(angle+a2)/2, lr=r*0.62;
+      const lx=cx+lr*Math.cos(mid), ly=cy+lr*Math.sin(mid);
+      parts += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#0d1b2e" font-size="16" font-weight="800" text-anchor="middle" dominant-baseline="middle">${(frac*100).toFixed(1)}%</text>`;
+    }
+    angle=a2;
+  });
+  let rows = "";
+  items.forEach((it,i)=>{
+    const share = it.n/n*100;
+    const dCls = it.lift>=0 ? "lift-pos" : "lift-neg";
+    rows += `<tr>
+      <td><span class="sw" style="background:${colors[i]};width:11px;height:11px;border-radius:2px"></span> ${it.label}</td>
+      <td><b>${share.toFixed(1)}%</b> <span class="pt-n">(${it.n})</span></td>
+      <td><span class="badge ${dCls}">lift ${it.lift>=0?"+":""}${it.lift.toFixed(1)}pp</span></td>
+    </tr>`;
+  });
+  rowsEl.innerHTML = `<div class="group-title">皇冠持有者结局（${n} 局）</div>
+    <div class="pie-wrap">
+      <div class="pie-box"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${parts}</svg></div>
+      <div class="pie-table"><table>
+        <tr><th>结局</th><th>占比</th><th>lift</th></tr>
+        ${rows}
+      </table></div>
+    </div>`;
+}
+
+/* ---------- 职业卡 tooltip ---------- */
+function bindCardTips(){
+  rowsEl.querySelectorAll(".row[data-card]").forEach(rowEl=>{
+    const it = DATA.cards[+rowEl.dataset.card];
+    rowEl.addEventListener("mouseenter",()=>{
+      const meta = it.unmapped ? "未映射卡号 · 按原名聚合"
+        : `卡号 ${it.no} · 分值 ${it.pts ?? "?"}${it.type?` · ${it.type}`:""}`;
+      tip.innerHTML = `<div class="t-head">${it.no?it.no+" · ":""}${it.zh}</div>`
+        + (it.no ? imgBlock(["card:"+it.no]) : "")
+        + `<div class="t-meta">${meta} · n=${it.n} · 胜率 ${it.wr.toFixed(1)}% `
+        + `CI [${it.lo.toFixed(1)}, ${it.hi.toFixed(1)}] · lift ${it.lift>=0?"+":""}${it.lift.toFixed(1)}pp</div>`
+        + `<div class="t-gist">${it.gist||"（无效果摘要）"}</div>`;
+      tip.style.display="block";
+    });
+    followTip(rowEl);
+  });
+}
+
+/* ---------- 岛屿组合 tooltip ---------- */
+function bindPairTips(){
+  rowsEl.querySelectorAll(".row[data-pair]").forEach(rowEl=>{
+    const it = DATA.pairs[+rowEl.dataset.pair];
+    rowEl.addEventListener("mouseenter",()=>{
+      const lp = it.pair_lift>=0;
+      tip.innerHTML = `<div class="t-head">${it.zh}</div>`
+        + imgBlock([it.a, it.b])
+        + `<div class="t-meta">共现 n=${it.n} · 组合胜率 ${it.wr.toFixed(1)}% `
+        + `CI [${it.lo.toFixed(1)}, ${it.hi.toFixed(1)}]</div>`
+        + `<div class="t-gist">单拿胜率：${it.zh.split(" + ")[0]} ${it.wr_a.toFixed(1)}% (n=${it.n_a})`
+        + ` · ${it.zh.split(" + ")[1]} ${it.wr_b.toFixed(1)}% (n=${it.n_b})<br>`
+        + `两者边缘均值 ${it.mean.toFixed(1)}% · 组合 lift <b style="color:${lp?"#8fd9a8":"#e8a0a0"}">${lp?"+":""}${it.pair_lift.toFixed(1)}pp</b>`
+        + `（正 = 协同迹象，负 = 相克迹象；相关非因果）</div>`;
+      tip.style.display="block";
+    });
+    followTip(rowEl);
+  });
+}
+
+/* ---------- 岛屿 tooltip ---------- */
+function bindIslTips(){
+  rowsEl.querySelectorAll(".row[data-isl]").forEach(rowEl=>{
+    const it = DATA.islands[+rowEl.dataset.isl];
+    rowEl.addEventListener("mouseenter",()=>{
+      tip.innerHTML = `<div class="t-head">${it.zh}</div>`
+        + imgBlock([it.id])
+        + `<div class="t-meta">出场 n=${it.n} · 胜率 ${it.wr.toFixed(1)}% `
+        + `CI [${it.lo.toFixed(1)}, ${it.hi.toFixed(1)}] · lift ${it.lift>=0?"+":""}${it.lift.toFixed(1)}pp · 场均 ${it.avg} 分 · 分级 ${it.grade}</div>`;
+      tip.style.display="block";
+    });
+    followTip(rowEl);
+  });
+}
+
+/* ---------- 手工工棚 tooltip ---------- */
+function bindShedTips(){
+  rowsEl.querySelectorAll(".row[data-shed]").forEach(rowEl=>{
+    const it = DATA.sheds[+rowEl.dataset.shed];
+    rowEl.addEventListener("mouseenter",()=>{
+      tip.innerHTML = `<div class="t-head">${it.zh}</div>`
+        + imgBlock([it.id])
+        + `<div class="t-meta">R1-4 建造 n=${it.n} · 胜率 ${it.wr.toFixed(1)}% `
+        + `CI [${it.lo.toFixed(1)}, ${it.hi.toFixed(1)}] · lift ${it.lift>=0?"+":""}${it.lift.toFixed(1)}pp · 场均 ${it.avg} 分</div>`;
+      tip.style.display="block";
+    });
+    followTip(rowEl);
+  });
+}
+
+/* ---------- 骰子工位 tooltip ---------- */
+function bindDiceTips(){
+  rowsEl.querySelectorAll(".row[data-dice]").forEach(rowEl=>{
+    const it = DATA.dice[+rowEl.dataset.dice];
+    rowEl.addEventListener("mouseenter",()=>{
+      const w=it.groups.win,l=it.groups.lose;
+      const fmt=g=>g.succ==null?"—":g.succ.toFixed(1)+"%";
+      tip.innerHTML = `<div class="t-head">${it.zh}</div>`
+        + imgBlock(["dice:"+it.kind])
+        + `<div class="t-meta">掷骰成功率：<span style="color:var(--gold)">胜组 ${fmt(w)}</span>`
+        + ` / <span style="color:var(--blue)">负组 ${fmt(l)}</span>`
+        + ` · 使用率 胜 ${w.use}% / 负 ${l.use}% · 人均 胜 ${w.avg} / 负 ${l.avg} 次</div>`;
+      tip.style.display="block";
+    });
+    followTip(rowEl);
+  });
+}
+
+/* ---------- 出场次数筛选（岛屿/工棚/职业卡） ---------- */
+DATA.cards.forEach((it,i)=>{ it._idx = i; });
+DATA.islands.forEach((it,i)=>{ it._idx = i; });
+DATA.sheds.forEach((it,i)=>{ it._idx = i; });
+{ // 岛屿组合：共现次数条（相对最大共现归一）
+  const mx = Math.max(...DATA.pairs.map(it=>it.n), 1);
+  DATA.pairs.forEach(it=>{ it.countbar = Math.max(4, Math.round(it.n/mx*100)); });
+}
+let currentView = "islands";
+const cardSlider = document.getElementById("cardmin");
+cardSlider.addEventListener("input",()=>{
+  minN[currentView] = +cardSlider.value;
+  document.getElementById("cardminval").textContent = minN[currentView];
+  render(currentView);
+});
+document.querySelectorAll(".cf-quick button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    cardSlider.value = btn.dataset.v;
+    cardSlider.dispatchEvent(new Event("input"));
+  });
+});
+
+/* ---------- Tab ---------- */
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    currentView = btn.dataset.view;
+    render(btn.dataset.view);
+  });
+});
+/* ---------- 版本切换器：fetch versions.json 动态构建 ----------
+   当前页由 URL 判定（/vN/ → vN，根目录 → latest）；历史归档页
+   也能看到未来发布的新版本（versions.json 随发布更新）。 */
+(function(){
+  const sel = document.getElementById("ver-select");
+  if(!sel) return;
+  const m = location.pathname.match(/\/(v\d+)\//);
+  const cur = m ? m[1] : "latest";
+  fetch("versions.json").then(r=>r.json()).then(vers=>{
+    const arcs = vers.filter(e=>/^v\d+$/.test(e.v));
+    if(!arcs.length) throw new Error("no versions");
+    const maxN = Math.max(...arcs.map(e=>+e.v.slice(1)));
+    const latest = vers.find(e=>e.v==="latest")
+      || arcs.find(e=>+e.v.slice(1)===maxN);
+    const opts = arcs.map(e=>({v:e.v, text:"版本 "+e.label, url:e.url}))
+      .concat([{v:"latest", text:"版本 "+latest.label+"（最新）", url:"./"}]);
+    sel.innerHTML = opts.map(o=>
+      `<option value="${o.url}"${o.v===cur?" selected":""}>${o.text}</option>`
+    ).join("");
+    sel.addEventListener("change",()=>{ location.href = sel.value; });
+  }).catch(()=>{ sel.style.display="none"; });
+})();
+
+render("islands");
+</script>
+</body>
+</html>

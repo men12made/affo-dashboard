@@ -37,3 +37,14 @@
 - 语料快照：`corpus_3048_snapshot.json`（3048 桌号，可复现）
 - 完整分析报告见项目 odin-advisor/docs/（report-corpus-final / report-raids / report-emigration / report-crown / report-island-pairs）
 - 生成管线：tools/make_dashboard.py（重算 + 渲染）→ tools/publish_dashboard.py（发布）
+
+## 版本历史
+
+站点根目录 `https://men12made.github.io/affo-dashboard/` 永远是**最新版**；`/vN/` 为历史归档，页面右上角（hero 区）的版本切换器可相互跳转（切换器运行时读取 `versions.json`，旧归档页也能看到未来发布的新版本）。
+
+| 版本 | 语料 | 日期 | 地址 |
+|---|---|---|---|
+| v1 | 1460 局 / 2920 玩家样本 | 2026-11-24 | [/v1/](https://men12made.github.io/affo-dashboard/v1/) |
+| v2 | 3048 局 / 6096 玩家样本（当前最新） | 2026-12-03 | [/v2/](https://men12made.github.io/affo-dashboard/v2/) |
+
+从 v1 到 v2 语料翻倍（1460 → 3048 局），可对比各版本看语料扩大对胜率与置信区间收敛的影响。

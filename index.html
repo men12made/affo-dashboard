@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
 <title>《奥丁的盛宴》AI 顾问 · 数据仪表盘</title>
 <style>
   :root{
@@ -141,6 +142,12 @@
     padding:8px 22px;font-size:14px;font-weight:700;cursor:pointer;
     letter-spacing:2px}
   .hero-btn:hover{filter:brightness(1.15)}
+  .hero-ver{background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);color:#e8eefc;border-radius:8px;
+    padding:8px 12px;font-size:13px;font-weight:700;letter-spacing:1px;
+    cursor:pointer;font-family:inherit}
+  .hero-ver:hover{filter:brightness(1.15)}
+  .hero-ver option{background:#0d1b2e;color:#e8eefc}
   .hero-podium{display:flex;gap:16px;flex:1;justify-content:flex-end}
   .podium-card{position:relative;width:170px;border-radius:12px;overflow:hidden;
     background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
@@ -272,6 +279,7 @@
       <div class="hero-meta" id="hero-meta"></div>
       <div class="hero-actions">
         <button class="hero-btn" id="btn-export">导出长图</button>
+        <select class="hero-ver" id="ver-select" title="切换版本"></select>
       </div>
     </div>
     <div class="hero-podium" id="hero-podium"></div>
@@ -6075,7 +6083,8 @@ const DATA = {
 
 const META = DATA.meta;
 document.getElementById("hero-meta").innerHTML =
-  `<span><b>${META.players}</b> 名玩家</span>`
+  `<span>版本 <b>v2</b></span>`
+  + `<span><b>${META.players}</b> 名玩家</span>`
   + `<span><b>${META.games.toLocaleString()}</b> 次对局</span>`
   + `<span>${META.date_range}</span>`;
 const GRADE_CLASS = {"S":"g-S","A":"g-A","B":"g-B","C":"g-C","数据不足":"g-na"};
@@ -6706,6 +6715,29 @@ document.querySelectorAll(".tab").forEach(btn=>{
     render(btn.dataset.view);
   });
 });
+/* ---------- 版本切换器：fetch versions.json 动态构建 ----------
+   当前页由 URL 判定（/vN/ → vN，根目录 → latest）；历史归档页
+   也能看到未来发布的新版本（versions.json 随发布更新）。 */
+(function(){
+  const sel = document.getElementById("ver-select");
+  if(!sel) return;
+  const m = location.pathname.match(/\/(v\d+)\//);
+  const cur = m ? m[1] : "latest";
+  fetch("versions.json").then(r=>r.json()).then(vers=>{
+    const arcs = vers.filter(e=>/^v\d+$/.test(e.v));
+    if(!arcs.length) throw new Error("no versions");
+    const maxN = Math.max(...arcs.map(e=>+e.v.slice(1)));
+    const latest = vers.find(e=>e.v==="latest")
+      || arcs.find(e=>+e.v.slice(1)===maxN);
+    const opts = arcs.map(e=>({v:e.v, text:"版本 "+e.label, url:e.url}))
+      .concat([{v:"latest", text:"版本 "+latest.label+"（最新）", url:"./"}]);
+    sel.innerHTML = opts.map(o=>
+      `<option value="${o.url}"${o.v===cur?" selected":""}>${o.text}</option>`
+    ).join("");
+    sel.addEventListener("change",()=>{ location.href = sel.value; });
+  }).catch(()=>{ sel.style.display="none"; });
+})();
+
 render("islands");
 </script>
 </body>
