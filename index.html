@@ -6248,6 +6248,8 @@ function renderRank(view){
       ${valHtml(it)}
     </div>`;
   });
+  if(view==="sheds")
+    html = `<div class="group-title">口径说明<span class="g-sub"> 胜率 = 建造过该工棚的玩家胜率（R1-4 建造口径；同一玩家可建多座）。全体样本胜率恒为 50.0%：建棚者整体 53.4%（4536 次建造，占样本 74.4%），未建棚者 40.3%（n=1560），加权恰为 50%。过半工棚 >50% 是「建棚」与「赢棋」的相关性信号（相关非因果），不是统计错误；马厩/猪圈等背面棚样本极小，波动大属正常。</span></div>` + html;
   rowsEl.innerHTML = html;
   if(view==="cards") bindCardTips();
   if(view==="pairs") bindPairTips();
