@@ -6758,10 +6758,16 @@ function renderHero(view){
 function exportLong(){
   const title = document.getElementById("hero-title").textContent;
   const styles = Array.from(document.querySelectorAll("style"))
-    .map(s=>s.textContent).join("\n");
+    .map(s=>s.textContent).join("\n")
+    // foreignObject 内无 body 上下文：补 :root 变量与基础文字色，防止名字退化为默认黑
+    + "\n:root,body{--bg:#0d1b2e;--bg2:#0a1524;--panel:#12233d;--panel2:#16294a;"
+    + "--line:#1e3a5f;--line-soft:#18304f;--txt:#dbe6f4;--muted:#7f93ad;"
+    + "--faint:#5b7089;--gold:#e8b33f;--gold-deep:#d4a017;--blue:#8fc1f0;"
+    + "--blue-deep:#6ea8e0;--green:#3fa97a;--red:#e06c6c;--white:#f4f8ff}"
+    + "\nbody{color:#dbe6f4;background:#0d1b2e;font-family:'Microsoft YaHei','PingFang SC',sans-serif}";
   const rowsClone = rowsEl.cloneNode(true);
   const w = Math.max(rowsEl.scrollWidth+56, 1200);
-  const inner = `<div xmlns="http://www.w3.org/1999/xhtml" style="background:#0d1b2e;padding:24px 28px;width:${w-56}px;font-family:'Microsoft YaHei','PingFang SC',sans-serif">`
+  const inner = `<div xmlns="http://www.w3.org/1999/xhtml" style="background:#0d1b2e;color:#dbe6f4;padding:24px 28px;width:${w-56}px;font-family:'Microsoft YaHei','PingFang SC',sans-serif">`
     + `<style>${styles}</style>`
     + `<div style="color:#c98f3d;font-size:26px;font-weight:800;letter-spacing:3px;margin-bottom:6px">${title}</div>`
     + `<div style="color:#8ea3bd;font-size:13px;margin-bottom:16px">${META.players} 名玩家 · ${META.games} 局 · ${META.date_range} · men12made.github.io/affo-dashboard</div>`
