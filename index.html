@@ -269,7 +269,7 @@
       <button class="tab" data-view="dice">骰子行动</button>
       <button class="tab" data-view="emigration">移 民</button>
       <button class="tab" data-view="crown">皇 冠</button>
-      <button class="tab" data-view="tokens">收获标记</button>
+      <button class="tab" data-view="tokens">先后手胜率</button>
       <button class="tab" data-view="duel">强势岛屿的争夺</button>
     </nav>
   </header>
@@ -4155,6 +4155,83 @@ const DATA = {
     ]
    },
    {
+    "title": "关键岛归先手还是后手",
+    "items": [
+     {
+      "n": 2427,
+      "w": 1407,
+      "wr": 58.0,
+      "lo": 56.0,
+      "hi": 59.9,
+      "lift": 8.0,
+      "label": "火地岛 → 先手",
+      "icon": "火",
+      "avg": 0.0,
+      "note": "对立局 n=2427"
+     },
+     {
+      "n": 2427,
+      "w": 1020,
+      "wr": 42.0,
+      "lo": 40.1,
+      "hi": 44.0,
+      "lift": -8.0,
+      "label": "火地岛 → 后手",
+      "icon": "火",
+      "avg": 0.0,
+      "note": ""
+     },
+     {
+      "n": 2427,
+      "w": 1020,
+      "wr": 42.0,
+      "lo": 40.1,
+      "hi": 44.0,
+      "lift": -8.0,
+      "label": "熊岛 → 先手",
+      "icon": "熊",
+      "avg": 0.0,
+      "note": "对立局 n=2427（与火地岛互补）"
+     },
+     {
+      "n": 2427,
+      "w": 1407,
+      "wr": 58.0,
+      "lo": 56.0,
+      "hi": 59.9,
+      "lift": 8.0,
+      "label": "熊岛 → 后手",
+      "icon": "熊",
+      "avg": 0.0,
+      "note": ""
+     },
+     {
+      "n": 2985,
+      "w": 985,
+      "wr": 33.0,
+      "lo": 31.3,
+      "hi": 34.7,
+      "lift": -17.0,
+      "label": "马尔岛 → 先手",
+      "icon": "马",
+      "avg": 0.0,
+      "note": "出场局 n=2985"
+     },
+     {
+      "n": 2985,
+      "w": 2000,
+      "wr": 67.0,
+      "lo": 65.3,
+      "hi": 68.7,
+      "lift": 17.0,
+      "label": "马尔岛 → 后手",
+      "icon": "马",
+      "avg": 0.0,
+      "note": ""
+     }
+    ]
+   },
+   {
     "title": "收获标记",
     "items": [
      {
@@ -6408,8 +6485,6 @@ function renderRank(view){
       ${valHtml(it)}
     </div>`;
   });
-  if(view==="sheds")
-    html = `<div class="group-title">口径说明<span class="g-sub"> 胜率 = 建造过该工棚的玩家胜率（R1-4 建造口径；同一玩家可建多座）。全体样本胜率恒为 50.0%：建棚者整体 53.4%（4536 次建造，占样本 74.4%），未建棚者 40.3%（n=1560），加权恰为 50%。过半工棚 >50% 是「建棚」与「赢棋」的相关性信号（相关非因果），不是统计错误；马厩/猪圈等背面棚样本极小，波动大属正常。</span></div>` + html;
   rowsEl.innerHTML = html;
   if(view==="cards") bindCardTips();
   if(view==="pairs") bindPairTips();
@@ -6630,7 +6705,7 @@ function imgBlock(ids){
 /* ---------- 英雄榜横幅 ---------- */
 const HERO_TITLES = {"islands":"岛屿胜率榜","pairs":"组合胜率榜","sheds":"工棚胜率榜",
   "cards":"职业卡胜率榜","dice":"骰子行动榜","emigration":"移民画像",
-  "crown":"皇冠榜","tokens":"收获标记榜","duel":"强势岛屿的争夺"};
+  "crown":"皇冠榜","tokens":"先后手胜率","duel":"强势岛屿的争夺"};
 function podiumImg(id){
   const s = (DATA.images||{})[id];
   if(!s) return null;
